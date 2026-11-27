@@ -141,9 +141,10 @@ namespace ValheimRecipePinner
             }
             else
             {
-                // Vertical mode: always 4 columns, ignore config
+                // Vertical mode ignores GatheringListColumns: as many columns as the list width
+                // holds, at most 4.
                 le.ignoreLayout = false;
-                _gatheringListPanel.ApplyColumns(4);
+                _gatheringListPanel.ApplyColumns(_gatheringListPanel.ColumnsForWidth(RecipePinnerPlugin.VerticalListWidth.Value, 4));
             }
         }
 
@@ -361,7 +362,9 @@ namespace ValheimRecipePinner
                     // the list keeps the old width until its placement next runs.
                     bool rowLayout = _gatheringListRepositioned
                         || (_pinListRoot != null && _pinListRoot.GetComponent<HorizontalLayoutGroup>() != null);
-                    _gatheringListPanel.ApplyColumns(rowLayout ? (RecipePinnerPlugin.GatheringListColumns?.Value ?? 4) : 4);
+                    _gatheringListPanel.ApplyColumns(rowLayout
+                        ? (RecipePinnerPlugin.GatheringListColumns?.Value ?? 4)
+                        : _gatheringListPanel.ColumnsForWidth(RecipePinnerPlugin.VerticalListWidth.Value, 4));
                 }
 
                 if (!plank)
@@ -547,12 +550,15 @@ namespace ValheimRecipePinner
         }
 
         // How many cells fit between the list's top and the lowest point it may reach while it is
-        // placed for the inventory (GetLowerBound); 0 for no limit. Measured from the last frame's
-        // layout: the title and the hint do not change with the row count, so a change settles in
-        // one frame.
+        // placed for the inventory or hangs under the vertical layout's pins (GetLowerBound; the
+        // vertical list also stays above the game's key hint bar); 0 for no limit. Measured from
+        // the last frame's layout: the title and the hint do not change with the row count, so a
+        // change settles in one frame.
         private int GetGatheringListCellCap()
         {
-            if (!_gatheringListRepositioned || _gatheringListPanel == null) return 0;
+            if (_gatheringListPanel == null) return 0;
+            bool verticalRoot = _pinListRoot != null && _pinListRoot.GetComponent<HorizontalLayoutGroup>() == null;
+            if (!_gatheringListRepositioned && !verticalRoot) return 0;
 
             RectTransform panelRect = _gatheringListPanel.PanelRect;
             RectTransform gridRect = _gatheringListPanel.ItemListRoot as RectTransform;
@@ -562,7 +568,7 @@ namespace ValheimRecipePinner
             if (scale <= 0f) return 0;
 
             panelRect.GetWorldCorners(_listCorners);
-            float room = (_listCorners[1].y - GetLowerBound(_listCorners[0].x, _listCorners[2].x)) / scale;
+            float room = (_listCorners[1].y - GetLowerBound(_listCorners[0].x, _listCorners[2].x, !_gatheringListRepositioned)) / scale;
             float aroundGrid = panelRect.rect.height - gridRect.rect.height;
             float gridRoom = room - aroundGrid - grid.padding.vertical;
             int rows = Mathf.FloorToInt((gridRoom + grid.spacing.y) / (grid.cellSize.y + grid.spacing.y));

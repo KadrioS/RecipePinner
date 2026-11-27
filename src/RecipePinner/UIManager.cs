@@ -29,6 +29,7 @@ namespace ValheimRecipePinner
         private readonly Vector3[] _slotCorners = new Vector3[4];
         private readonly Vector3[] _gridCorners = new Vector3[4];
         private readonly Vector3[] _healthBarCorners = new Vector3[4];
+        private readonly Vector3[] _keyHintCorners = new Vector3[4];
         private readonly Vector3[] _rootCorners = new Vector3[4];
         private CanvasGroup _pinRootGroup;
         private bool _pinsMaskedForRoom = false;
@@ -288,16 +289,15 @@ namespace ValheimRecipePinner
 
                 LayoutElement le = _gatheringListPanel.GetComponent<LayoutElement>()
                     ?? _gatheringListPanel.gameObject.AddComponent<LayoutElement>();
-                le.ignoreLayout = true;
 
                 RectTransform panelRect = _gatheringListPanel.PanelRect;
-                bool glForcedBR = RecipePinnerPlugin.LayoutModeConfig.Value == RecipePinnerPlugin.PinLayoutMode.ForceBottomRightHorizontal;
                 bool glSailing = Player.m_localPlayer.GetControlledShip() != null;
-                bool glBottomRight = glForcedBR || glSailing || isInventoryOpen;
                 bool glHorizontal = RecipePinnerPlugin.Instance.IsHorizontalMode || glSailing || isInventoryOpen;
-                float columnWidth = glBottomRight
-                    ? RecipePinnerPlugin.BottomRightColumnWidth.Value
-                    : (glHorizontal ? RecipePinnerPlugin.HorizontalColumnWidth.Value : RecipePinnerPlugin.VerticalListWidth.Value);
+
+                // The vertical layout leaves the list in the root's own layout, where it sits at the
+                // top with the pins hidden; taking it out would undo UpdateGatheringListPosition
+                // every frame.
+                le.ignoreLayout = glHorizontal;
 
                 if (isInventoryOpen)
                 {
@@ -311,23 +311,18 @@ namespace ValheimRecipePinner
                         _gatheringListRepositioned = false;
                     }
 
-                    // The horizontal layouts keep the width ApplyColumns gave them, or columns past
-                    // the fourth fall outside the background.
                     if (!glHorizontal)
                     {
-                        panelRect.sizeDelta = new Vector2(columnWidth, panelRect.sizeDelta.y);
-
-                        // Vertical mode: reset root position to non-paginated state
-                        // since dots are hidden, then anchor gathering list to top of root
+                        // Vertical mode: reset root position to non-paginated state since dots are hidden.
                         RectTransform rootRect = _pinListRoot.GetComponent<RectTransform>();
                         rootRect.anchoredPosition = GetVerticalLayoutPosition();
-
-                        panelRect.anchorMin = new Vector2(0.5f, 1f);
-                        panelRect.anchorMax = new Vector2(0.5f, 1f);
-                        panelRect.pivot = new Vector2(0.5f, 1f);
                     }
-
-                    panelRect.anchoredPosition = Vector2.zero;
+                    else
+                    {
+                        // The horizontal layouts keep the width ApplyColumns gave them, or columns
+                        // past the fourth fall outside the background.
+                        panelRect.anchoredPosition = Vector2.zero;
+                    }
                 }
 
                 RefreshInventoryCounts(Player.m_localPlayer.GetInventory());
@@ -939,7 +934,7 @@ namespace ValheimRecipePinner
             }
             else
             {
-                crafting.GetWorldCorners(_craftingCorners);
+                VisibleEdge(crafting).GetWorldCorners(_craftingCorners);
                 // A pin left of the window has nothing above it.
                 if (_slotCorners[2].x <= _craftingCorners[0].x) return 0;
                 cardRoom = (_craftingCorners[0].y - _slotCorners[0].y) / scale - CraftingWindowClearance;
@@ -951,10 +946,10 @@ namespace ValheimRecipePinner
             return Mathf.Max(1, rows);
         }
 
-        // The lowest world y a panel spanning left..right may reach while the inventory is open:
-        // above the game's health bar where the two overlap sideways, else the screen's bottom edge,
-        // with the windows' own gap either way.
-        private float GetLowerBound(float left, float right)
+        // The lowest world y a panel spanning left..right may reach: above the game's health bar
+        // where the two overlap sideways, and with aboveKeyHints above the key hint bar, else the
+        // screen's bottom edge, with the windows' own gap either way.
+        private float GetLowerBound(float left, float right, bool aboveKeyHints = false)
         {
             float bound = 0f;
             Hud hud = Hud.instance;
@@ -968,6 +963,20 @@ namespace ValheimRecipePinner
                 float barTop = Mathf.Max(Mathf.Max(_healthBarCorners[0].y, _healthBarCorners[1].y), Mathf.Max(_healthBarCorners[2].y, _healthBarCorners[3].y));
                 if (barRight > left && barLeft < right)
                     bound = barTop;
+            }
+
+            // The game's key hint setting, not whether the bar is drawn this frame: the game hides
+            // the bar during chat, pause and with no weapon out, and the bound must not move then.
+            if (aboveKeyHints && PlatformPrefs.GetInt("KeyHints", 1) == 1)
+            {
+                KeyHints hints = KeyHints.instance;
+                RectTransform hintRect = hints != null ? hints.transform as RectTransform : null;
+                if (hintRect != null)
+                {
+                    hintRect.GetWorldCorners(_keyHintCorners);
+                    if (_keyHintCorners[2].x > left && _keyHintCorners[0].x < right && _keyHintCorners[1].y > bound)
+                        bound = _keyHintCorners[1].y;
+                }
             }
 
             float hudScale = hud != null && hud.m_rootObject != null ? hud.m_rootObject.transform.lossyScale.y : 1f;
@@ -987,7 +996,7 @@ namespace ValheimRecipePinner
                 RectTransform crafting = gui.m_crafting;
                 if (crafting != null && crafting.gameObject.activeInHierarchy)
                 {
-                    crafting.GetWorldCorners(_craftingCorners);
+                    VisibleEdge(crafting).GetWorldCorners(_craftingCorners);
                     rootRect.GetWorldCorners(_rootCorners);
                     float clearance = CraftingWindowClearance * rootRect.lossyScale.y;
                     mask = _rootCorners[2].x > _craftingCorners[0].x

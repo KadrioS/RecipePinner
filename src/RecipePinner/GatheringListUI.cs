@@ -87,6 +87,25 @@ namespace ValheimRecipePinner
                 grid.constraintCount = cols;
             }
         }
+
+        /// <summary>
+        /// How many columns fit a panel of the given width, at most maxCols. The last column may
+        /// reach into the right padding, so a width a unit short of the full row keeps that column.
+        /// </summary>
+        public int ColumnsForWidth(float width, int maxCols)
+        {
+            if (ItemListRoot == null) return maxCols;
+            GridLayoutGroup grid = ItemListRoot.GetComponent<GridLayoutGroup>();
+            if (grid == null) return maxCols;
+
+            VerticalLayoutGroup vlg = GetComponent<VerticalLayoutGroup>();
+            float padLeft = vlg != null ? vlg.padding.left : 14f;
+            float step = grid.cellSize.x + grid.spacing.x;
+            if (step <= 0f) return maxCols;
+
+            int cols = Mathf.FloorToInt((width - padLeft + grid.spacing.x) / step);
+            return Mathf.Clamp(cols, 1, maxCols);
+        }
     }
 
     public class GatheringItemData

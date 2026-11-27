@@ -1,3 +1,11 @@
+### 1.6.3
+
+#### Fixed
+
+* In the vertical layout, a long Gathering List now stops above the bottom of the screen, or above Valheim's key hints when those are turned on in the game's settings, and counts the materials that do not fit in a "+N" cell, instead of running off the screen.
+* With the inventory open, your pins at the bottom right now hide before they touch the crafting window's bottom edge, instead of a little after.
+* In the vertical layout, a narrow Gathering List (List Width below 266) now shows fewer columns instead of letting the last one spill outside its box.
+
 ### 1.6.2
 
 #### Changed
