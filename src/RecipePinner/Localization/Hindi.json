@@ -57,5 +57,8 @@
   "ctrl_next_page": "अगला HUD पृष्ठ",
   "ctrl_clear_all": "सभी पिन साफ़ करें",
   "remove_in_group": "हटाया नहीं जा सकता: समूह \"{0}\" में है",
-  "any_one_of": "{0} में से कोई एक"
+  "any_one_of": "{0} में से कोई एक",
+  "pin_count_adjusted": "संख्या 1 से 99 के बीच होनी चाहिए",
+  "pin_count_remove": "हटाएं",
+  "ctrl_pin_count": "पिन संख्या पैनल"
 }

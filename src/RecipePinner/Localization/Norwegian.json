@@ -57,5 +57,8 @@
   "ctrl_next_page": "Neste HUD-side",
   "ctrl_clear_all": "Tøm alle pins",
   "remove_in_group": "Kan ikke fjernes: i gruppen \"{0}\"",
-  "any_one_of": "Én av {0}"
+  "any_one_of": "Én av {0}",
+  "pin_count_adjusted": "Antallet må være mellom 1 og 99",
+  "pin_count_remove": "Fjern",
+  "ctrl_pin_count": "Panel for antall pins"
 }

@@ -25,6 +25,7 @@ namespace ValheimRecipePinner
         public static ConfigEntry<KeyCode> HotkeyToggleVisibility;
         public static ConfigEntry<KeyCode> HotkeyPageSwitch;
         public static ConfigEntry<KeyCode> HotkeyGatheringList;
+        public static ConfigEntry<KeyCode> HotkeyPinCount;
         public static ConfigEntry<bool> FitKeyHintBar;
 
         // ── 03 - Chest Scanner ───────────────────────────────────
@@ -42,6 +43,7 @@ namespace ValheimRecipePinner
         public static ConfigEntry<int> HudGroupIconSize;
         public static ConfigEntry<bool> EnableCraftReadiness;
         public static ConfigEntry<bool> ShowSingleUnitRequirement;
+        public static ConfigEntry<bool> ShowStationRequirement;
         public static ConfigEntry<bool> ShowPinsOnlyWithInventory;
         public static ConfigEntry<bool> InventoryBackground;
 
@@ -181,6 +183,9 @@ namespace ValheimRecipePinner
             FitKeyHintBar = Config.Bind("02 - Controls", "FitKeyHintBar", true,
                 new ConfigDescription("Shrink Valheim's button-hint bar just enough to fit on screen when the Pin and Unpin hints would push it past the edge.", null,
                 new ConfigurationManagerAttributes { Order = 93 }));
+            HotkeyPinCount = Config.Bind("02 - Controls", "HotkeyPinCount", KeyCode.None,
+                new ConfigDescription("Key that opens the pin count panel over a recipe or build piece. None: hold the Pin hotkey instead.", null,
+                new ConfigurationManagerAttributes { Order = 92 }));
 
             // ── 03 - Chest Scanner ────────────────────────────────────────
             EnableChestScanning = Config.Bind("03 - Chest Scanner", "EnableChestScanning", false,
@@ -262,6 +267,11 @@ namespace ValheimRecipePinner
             InventoryBackground = Config.Bind("04 - HUD Appearance", "InventoryBackground", true,
                 new ConfigDescription("While the inventory is open, give each pin and the Gathering List the inventory window's own background instead of their dark boxes.", null,
                 new ConfigurationManagerAttributes { Order = 89 }));
+
+            ShowStationRequirement = Config.Bind("04 - HUD Appearance", "ShowStationRequirement", true,
+                new ConfigDescription("Show the crafting station a pinned recipe needs, and its minimum level, at the right of the recipe's name on the HUD and in My Pins. Inside that station's build area the level turns green when the station is high enough and red when it is not.", null,
+                new ConfigurationManagerAttributes { Order = 88 }));
+            ShowStationRequirement.SettingChanged += (s, e) => RecipeMgr?.RefreshRecipeCache();
 
             // ── 05 - Colors ───────────────────────────────────────────────
             ColorHeader = Config.Bind("05 - Colors", "ColorHeader", new Color(1f, 0.808f, 0f, 1f),

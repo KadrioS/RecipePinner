@@ -57,5 +57,8 @@
   "ctrl_next_page": "Nākamā saskarnes lapa",
   "ctrl_clear_all": "Notīrīt visus piespraudumus",
   "remove_in_group": "Nevar noņemt: grupā \"{0}\"",
-  "any_one_of": "Jebkurš no {0}"
+  "any_one_of": "Jebkurš no {0}",
+  "pin_count_adjusted": "Skaitam jābūt no 1 līdz 99",
+  "pin_count_remove": "Noņemt",
+  "ctrl_pin_count": "Piespraužu skaita panelis"
 }

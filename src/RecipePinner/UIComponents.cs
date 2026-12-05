@@ -15,6 +15,7 @@ namespace ValheimRecipePinner
         public Image AccentBar;
         public Transform GroupIconContainer;     // Replaces icon for groups (stacked cards)
         public Text GroupCountText;              // Shows member count inside the group icon
+        public StationBadgeUI Badge;             // Station icon + minimum level, right of the title
 
         public PinnedRecipeData CurrentData;
         public float LastSlotWidth = -1f; // Pin box width UpdateData last sized the compact grid for
@@ -71,6 +72,9 @@ namespace ValheimRecipePinner
             HeaderText.fontSize = RecipePinnerPlugin.FontSizeRecipeName.Value;
 
             HeaderText.color = RecipePinnerPlugin.ColorHeader.Value;
+
+            if (Badge != null)
+                Badge.Apply(data, HeaderText.fontSize);
 
             // A recipe crafted from any one of its requirements draws one summary row.
             PinnedResData anyOneRow = data.AnyOneRow;

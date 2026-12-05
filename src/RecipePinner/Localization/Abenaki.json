@@ -57,5 +57,8 @@
   "ctrl_next_page": "Next HUD Page",
   "ctrl_clear_all": "Clear All Pins",
   "remove_in_group": "Cannot remove: in group \"{0}\"",
-  "any_one_of": "Any one of {0}"
+  "any_one_of": "Any one of {0}",
+  "pin_count_adjusted": "Count must be between 1 and 99",
+  "pin_count_remove": "Unpin",
+  "ctrl_pin_count": "Pin Count Panel"
 }

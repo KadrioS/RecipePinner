@@ -57,5 +57,8 @@
   "ctrl_next_page": "Næste HUD-side",
   "ctrl_clear_all": "Ryd alle fastgørelser",
   "remove_in_group": "Kan ikke fjernes: i gruppen \"{0}\"",
-  "any_one_of": "Én af {0}"
+  "any_one_of": "Én af {0}",
+  "pin_count_adjusted": "Antallet skal være mellem 1 og 99",
+  "pin_count_remove": "Fjern",
+  "ctrl_pin_count": "Panel til antal pins"
 }

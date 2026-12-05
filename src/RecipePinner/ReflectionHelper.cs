@@ -378,6 +378,9 @@ namespace ValheimRecipePinner
             if (ConfirmDialog.IsDialogOpen)
                 return true;
 
+            if (PinCountPanel.IsOpen)
+                return true;
+
             if (Console.IsVisible())
             {
                 return true;

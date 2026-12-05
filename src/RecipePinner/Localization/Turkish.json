@@ -57,5 +57,8 @@
   "ctrl_next_page": "Sonraki Arayüz Sayfası",
   "ctrl_clear_all": "Tüm İğneleri Temizle",
   "remove_in_group": "Kaldırılamaz: \"{0}\" grubunda",
-  "any_one_of": "{0} seçenekten biri"
+  "any_one_of": "{0} seçenekten biri",
+  "pin_count_adjusted": "Adet 1 ile 99 arasında olmalı",
+  "pin_count_remove": "Pini kaldır",
+  "ctrl_pin_count": "Pin Adedi Paneli"
 }

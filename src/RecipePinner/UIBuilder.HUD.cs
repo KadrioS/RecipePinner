@@ -106,6 +106,9 @@ namespace ValheimRecipePinner
             LayoutElement leText = textObj.AddComponent<LayoutElement>();
             leText.minHeight = 24; leText.flexibleWidth = 1;
 
+            // STATION BADGE (right of the title; hidden for groups and for pins needing no station)
+            slot.Badge = CreateStationBadge(headerObj.transform, font, recipeIconSz, RecipePinnerPlugin.FontSizeRecipeName?.Value ?? 16, false);
+
             // DIVIDER
             GameObject divObj = new GameObject("Divider", typeof(RectTransform)) { layer = 5 };
             divObj.transform.SetParent(go.transform, false);
@@ -229,6 +232,55 @@ namespace ValheimRecipePinner
             countRect.offsetMax = Vector2.zero;
 
             return (root, countTxt);
+        }
+
+        // The station's icon and minimum level. Sized explicitly; on a pin's header the title,
+        // flexible, gives way to it.
+        public static StationBadgeUI CreateStationBadge(Transform parent, Font font, int iconSize, int fontSize, bool fillWidth)
+        {
+            GameObject root = new GameObject("StationBadge", typeof(RectTransform)) { layer = 5 };
+            root.transform.SetParent(parent, false);
+            StationBadgeUI badge = root.AddComponent<StationBadgeUI>();
+
+            HorizontalLayoutGroup hlg = root.AddComponent<HorizontalLayoutGroup>();
+            hlg.childControlHeight = true;
+            hlg.childControlWidth = true;
+            hlg.childForceExpandHeight = false;
+            hlg.childForceExpandWidth = false;
+            hlg.childAlignment = TextAnchor.MiddleRight;
+            hlg.spacing = 2;
+
+            // Fills the height it is given, so its content centres on a name that wraps to two
+            // lines. With fillWidth it also takes the leftover width and keeps its content right.
+            LayoutElement le = root.AddComponent<LayoutElement>();
+            le.flexibleWidth = fillWidth ? 1 : 0;
+            le.flexibleHeight = 1;
+
+            GameObject iconObj = new GameObject("Icon", typeof(RectTransform)) { layer = 5 };
+            iconObj.transform.SetParent(root.transform, false);
+            Image icon = iconObj.AddComponent<Image>();
+            icon.raycastTarget = false;
+            icon.preserveAspect = true;
+            iconObj.GetComponent<RectTransform>().sizeDelta = new Vector2(iconSize, iconSize);
+            LayoutElement leIcon = iconObj.AddComponent<LayoutElement>();
+            leIcon.minWidth = iconSize; leIcon.minHeight = iconSize;
+            leIcon.preferredWidth = iconSize; leIcon.preferredHeight = iconSize; leIcon.flexibleWidth = 0;
+            badge.Icon = icon;
+            badge.IconSize = iconSize;
+
+            GameObject textObj = new GameObject("Level", typeof(RectTransform)) { layer = 5 };
+            textObj.transform.SetParent(root.transform, false);
+            Text txt = textObj.AddComponent<Text>();
+            txt.raycastTarget = false;
+            txt.font = font;
+            txt.fontSize = fontSize;
+            txt.alignment = TextAnchor.MiddleLeft;
+            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            badge.LevelText = txt;
+
+            root.SetActive(false);
+            return badge;
         }
 
         public static ResourceSlotUI CreateResourceSlot(Transform parent, Font font)

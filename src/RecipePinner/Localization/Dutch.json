@@ -57,5 +57,8 @@
   "ctrl_next_page": "Volgende HUD-pagina",
   "ctrl_clear_all": "Alle pins wissen",
   "remove_in_group": "Kan niet verwijderen: in groep \"{0}\"",
-  "any_one_of": "Eén van {0}"
+  "any_one_of": "Eén van {0}",
+  "pin_count_adjusted": "Het aantal moet tussen 1 en 99 liggen",
+  "pin_count_remove": "Verwijder",
+  "ctrl_pin_count": "Aantalpaneel voor pins"
 }

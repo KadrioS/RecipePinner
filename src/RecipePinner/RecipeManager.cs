@@ -18,7 +18,6 @@ namespace ValheimRecipePinner
 
         private static readonly Regex CleanNameRegex = new Regex("<.*?>", RegexOptions.Compiled);
         private static readonly Regex AmountSuffixRegex = new Regex(@"\s*[xX]?\s*\d+$", RegexOptions.Compiled);
-        private static readonly Regex UpgradeStarRegex = new Regex(@"\s*★(\d+)(F)?$", RegexOptions.Compiled);
 
         private static readonly Dictionary<System.Type, FieldInfo> _cachedRecipeFields = new Dictionary<System.Type, FieldInfo>();
         private static readonly Dictionary<System.Type, PropertyInfo> _cachedRecipeProps = new Dictionary<System.Type, PropertyInfo>();
@@ -223,84 +222,7 @@ namespace ValheimRecipePinner
 
         public List<string> GetDisplayPinOrder()
         {
-            List<string> displayOrder = new List<string>();
-            List<string> deferredExcess = new List<string>();
-            HashSet<string> deferredSet = new HashSet<string>();
-            Dictionary<string, string> lastClaimingGroup = new Dictionary<string, string>();
-
-            foreach (string entry in PinnedRecipeOrder)
-            {
-                if (!entry.StartsWith("GROUP:")) continue;
-
-                string groupName = entry.Substring(6);
-                if (!PinGroups.TryGetValue(groupName, out PinGroupData group)) continue;
-
-                foreach (string memberKey in group.MemberRecipeKeys)
-                    lastClaimingGroup[memberKey] = groupName;
-            }
-
-            foreach (string entry in PinnedRecipeOrder)
-            {
-                if (entry.StartsWith("GROUP:"))
-                {
-                    string groupName = entry.Substring(6);
-                    if (PinGroups.ContainsKey(groupName))
-                    {
-                        displayOrder.Add(entry);
-                        AppendDeferredExcessForGroup(displayOrder, deferredExcess, deferredSet, lastClaimingGroup, groupName);
-                    }
-                    continue;
-                }
-
-                if (!PinnedRecipes.TryGetValue(entry, out int count)) continue;
-
-                int claims = GetGroupClaimCount(entry);
-                if (claims <= 0)
-                {
-                    displayOrder.Add(entry);
-                    continue;
-                }
-
-                if (count <= claims)
-                    continue;
-
-                if (lastClaimingGroup.ContainsKey(entry))
-                {
-                    if (deferredSet.Add(entry))
-                        deferredExcess.Add(entry);
-                }
-                else
-                {
-                    displayOrder.Add(entry);
-                }
-            }
-
-            foreach (string entry in deferredExcess)
-                displayOrder.Add(entry);
-
-            return displayOrder;
-        }
-
-        private static void AppendDeferredExcessForGroup(
-            List<string> displayOrder,
-            List<string> deferredExcess,
-            HashSet<string> deferredSet,
-            Dictionary<string, string> lastClaimingGroup,
-            string groupName)
-        {
-            for (int i = 0; i < deferredExcess.Count;)
-            {
-                string recipeKey = deferredExcess[i];
-                if (lastClaimingGroup.TryGetValue(recipeKey, out string lastGroup) && lastGroup == groupName)
-                {
-                    displayOrder.Add(recipeKey);
-                    deferredSet.Remove(recipeKey);
-                    deferredExcess.RemoveAt(i);
-                    continue;
-                }
-
-                i++;
-            }
+            return GroupClaims.DisplayPinOrder(PinnedRecipes, PinnedRecipeOrder, PinGroups);
         }
 
         /// <summary>
@@ -330,7 +252,7 @@ namespace ValheimRecipePinner
             // recipe. Those already carry a unique key of their own, so leave them alone.
             if (sameName <= 1 || ordinal < 0) return r.name;
 
-            return $"{r.name}#{ordinal}";
+            return PinKey.BuildOrdinalKey(r.name, ordinal);
         }
 
         public Recipe GetRecipeByName(string name)
@@ -345,10 +267,8 @@ namespace ValheimRecipePinner
 
             // A "#N" suffix is only ever produced by BuildRecipeKey, and only for a name several
             // recipes share. Resolve it to the Nth recipe carrying that name.
-            int hashIndex = name.LastIndexOf('#');
-            if (hashIndex > 0 && int.TryParse(name.Substring(hashIndex + 1), out int wantedOrdinal))
+            if (PinKey.TrySplitOrdinal(name, out string collidingName, out int wantedOrdinal))
             {
-                string collidingName = name.Substring(0, hashIndex);
                 Recipe firstNamed = null;
                 int seenSoFar = 0;
 
@@ -374,11 +294,9 @@ namespace ValheimRecipePinner
             }
 
             // Upgrade Check
-            Match starMatch = UpgradeStarRegex.Match(name);
-            if (starMatch.Success)
+            if (PinKey.TrySplitUpgrade(name, out string baseName, out string levelText))
             {
-                string baseName = name.Substring(0, starMatch.Index).Trim();
-                if (!int.TryParse(starMatch.Groups[1].Value, out int targetLevel))
+                if (!int.TryParse(levelText, out int targetLevel))
                 {
                     DebugLogger.Warning($"Invalid upgrade level in recipe key: {name}");
                     return null;
@@ -445,31 +363,6 @@ namespace ValheimRecipePinner
             return null;
         }
 
-        // Which cost an upgrade pin shows is part of its key, not of where the player is standing:
-        // an "F" after the level means the Forge of Potential, which charges a single upgrader
-        // resource instead of the ordinary materials. Reading it from the key is what keeps a
-        // pinned row from changing every time the player walks up to that station and back.
-        public static bool IsForgeUpgradeKey(string recipeKey)
-        {
-            if (string.IsNullOrEmpty(recipeKey)) return false;
-
-            Match routeMatch = UpgradeStarRegex.Match(recipeKey);
-            return routeMatch.Success && routeMatch.Groups[2].Success;
-        }
-
-        // Every surface that draws a pin name derives the level here. The HUD and My Pins used to
-        // build their names independently, which is how My Pins ended up showing no level at all
-        // and drawing two upgrades of one item as identical rows.
-        public static string BuildUpgradeLevelSuffix(string recipeKey)
-        {
-            if (string.IsNullOrEmpty(recipeKey)) return string.Empty;
-
-            Match levelMatch = UpgradeStarRegex.Match(recipeKey);
-            if (!levelMatch.Success) return string.Empty;
-
-            return " ★" + levelMatch.Groups[1].Value;
-        }
-
         // The route is spelled out only where there is room for it, which is My Pins. On the HUD
         // the two costs already tell themselves apart by their material lines - the Forge of
         // Potential route asks for one idol and nothing else - so a label there would only take
@@ -481,7 +374,7 @@ namespace ValheimRecipePinner
         // ever drops the token, fall back to the mod's own string rather than printing that.
         public static string BuildUpgradeRouteSuffix(string recipeKey)
         {
-            if (!IsForgeUpgradeKey(recipeKey)) return string.Empty;
+            if (!PinKey.IsForgeUpgradeKey(recipeKey)) return string.Empty;
 
             string label = null;
             if (Localization.instance != null)
@@ -573,7 +466,7 @@ namespace ValheimRecipePinner
             // so a key that names that route is allowed above the cap. This is also what keeps a
             // Forge of Potential pin alive: ValidateAndCleanPins deletes every pin whose key does not resolve
             // to a recipe, and then saves.
-            bool forgeRoute = IsForgeUpgradeKey(customName);
+            bool forgeRoute = PinKey.IsForgeUpgradeKey(customName);
             if (maxQuality < 2 || (targetLevel > maxQuality && !forgeRoute))
             {
                 DebugLogger.Warning($"Invalid upgrade level for '{customName}': target={targetLevel}, max={maxQuality}");
@@ -678,7 +571,7 @@ namespace ValheimRecipePinner
             return removedMembers + groupsToRemove.Count;
         }
 
-        public void TryPinHoveredRecipe(InventoryGui gui)
+        public void TryPinHoveredRecipe(InventoryGui gui, System.Action<string> onKey = null)
         {
             Transform listRoot = ReflectionHelper.GetRecipeListRoot(gui);
 
@@ -810,9 +703,7 @@ namespace ValheimRecipePinner
                                             }
 
                                             string prefabName = r.m_item.name;
-                                            string upgradeId = forgeRoute
-                                                ? $"{prefabName} ★{nextQ}F"
-                                                : $"{prefabName} ★{nextQ}";
+                                            string upgradeId = PinKey.BuildUpgradeKey(prefabName, nextQ, forgeRoute);
 
                                             if (IsUnpinHotkeyHeld() && !PinnedRecipes.ContainsKey(upgradeId)) return;
 
@@ -822,7 +713,7 @@ namespace ValheimRecipePinner
 
                                             if (GetRecipeByName(upgradeId) != null)
                                             {
-                                                TogglePin(upgradeId);
+                                                PinOrHandOver(upgradeId, onKey);
                                             }
                                             else
                                             {
@@ -843,7 +734,7 @@ namespace ValheimRecipePinner
                                         DebugLogger.Verbose("Attempting to pin hovered recipe...");
                                         DebugLogger.Verbose($"Hovered: '{pureName}' (UpgradeTab: {isUpgradeTab})");
                                         DebugLogger.Log($"Matched recipe: {r.name}");
-                                        TogglePin(pinKey);
+                                        PinOrHandOver(pinKey, onKey);
                                     }
                                     return;
                                 }
@@ -854,7 +745,7 @@ namespace ValheimRecipePinner
             }
         }
 
-        public void TryPinHoveredPiece()
+        public void TryPinHoveredPiece(System.Action<string> onKey = null)
         {
             if (Hud.instance == null)
             {
@@ -880,18 +771,26 @@ namespace ValheimRecipePinner
 
             DebugLogger.Verbose("Attempting to pin hovered piece...");
             DebugLogger.Log($"Pinning piece: {targetPiece.name}");
-            TogglePin(targetPiece.name);
+            PinOrHandOver(targetPiece.name, onKey);
         }
 
-        private bool IsUnpinHotkeyHeld()
+        private void PinOrHandOver(string key, System.Action<string> onKey)
+        {
+            if (onKey != null)
+                onKey(key);
+            else
+                TogglePin(key);
+        }
+
+        public bool IsUnpinHotkeyHeld()
         {
             KeyCode unpinKey = RecipePinnerPlugin.HotkeyUnpin?.Value ?? KeyCode.LeftShift;
             return unpinKey != KeyCode.None && Input.GetKey(unpinKey);
         }
 
-        private void TogglePin(string recipeName)
+        private void TogglePin(string recipeName, bool? forceUnpin = null, bool commit = true)
         {
-            bool isUnpinHeld = IsUnpinHotkeyHeld();
+            bool isUnpinHeld = forceUnpin ?? IsUnpinHotkeyHeld();
             var locMgr = RecipePinnerPlugin.Instance.LocalizationMgr;
 
             if (PinnedRecipes.TryGetValue(recipeName, out int currentCount))
@@ -1005,8 +904,95 @@ namespace ValheimRecipePinner
                     DebugLogger.Warning($"Cannot pin {recipeName} - max pins reached ({RecipePinnerPlugin.MaximumPins.Value})");
                 }
             }
-            RefreshRecipeCache();
-            RecipePinnerPlugin.Instance?.DataMgr.SavePins();
+            if (commit)
+            {
+                RefreshRecipeCache();
+                RecipePinnerPlugin.Instance?.DataMgr.SavePins();
+            }
+        }
+
+        /// <summary>
+        /// Moves a recipe's individual copy count (its total minus every group claim) to target, one
+        /// step at a time through TogglePin, so every limit and message of a repeated press applies.
+        /// Saves once at the end, not once per copy.
+        /// </summary>
+        public void SetPinCount(string recipeName, int target)
+        {
+            target = Mathf.Clamp(target, 1, 99);
+            int claims = GetGroupClaimCount(recipeName);
+            bool changed = false;
+
+            for (int guard = 0; guard < 200; guard++)
+            {
+                int total = PinnedRecipes.TryGetValue(recipeName, out int before) ? before : 0;
+                int individual = total - claims;
+                if (individual == target) break;
+
+                TogglePin(recipeName, individual > target, false);
+
+                int after = PinnedRecipes.TryGetValue(recipeName, out int now) ? now : 0;
+                if (after == total) break;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                RefreshRecipeCache();
+                RecipePinnerPlugin.Instance?.DataMgr.SavePins();
+            }
+        }
+
+        /// <summary>
+        /// The text for the pin count panel's title: the recipe's localized name, plus an upgrade's level.
+        /// </summary>
+        public string GetPinTitle(string key)
+        {
+            Recipe r = GetRecipeByName(key);
+            if (r == null) return key;
+
+            string raw = GetRawRecipeName(r);
+            if (string.IsNullOrEmpty(raw)) raw = r.name;
+
+            string name = Localization.instance != null ? Localization.instance.Localize(raw) : raw;
+            return (name + PinKey.BuildUpgradeLevelSuffix(key)).Replace("\r", "").Replace("\n", "");
+        }
+
+        /// <summary>
+        /// How many individual copies a recipe has: its total minus every group claim.
+        /// </summary>
+        public int GetIndividualPinCount(string key)
+        {
+            int total = PinnedRecipes.TryGetValue(key, out int count) ? count : 0;
+            return total - GetGroupClaimCount(key);
+        }
+
+        /// <summary>
+        /// Removes every individual copy of a recipe (its total minus every group claim), one step at a time
+        /// through TogglePin's unpin path, so the group floor and the messages are the ones of a repeated
+        /// unpin press. Saves once at the end.
+        /// </summary>
+        public void RemoveIndividualPins(string recipeName)
+        {
+            int claims = GetGroupClaimCount(recipeName);
+            bool changed = false;
+
+            for (int guard = 0; guard < 200; guard++)
+            {
+                int total = PinnedRecipes.TryGetValue(recipeName, out int before) ? before : 0;
+                if (total - claims <= 0) break;
+
+                TogglePin(recipeName, true, false);
+
+                int after = PinnedRecipes.TryGetValue(recipeName, out int now) ? now : 0;
+                if (after == total) break;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                RefreshRecipeCache();
+                RecipePinnerPlugin.Instance?.DataMgr.SavePins();
+            }
         }
 
 
@@ -1252,7 +1238,7 @@ namespace ValheimRecipePinner
 
             if (Localization.instance != null)
             {
-                displayName = Localization.instance.Localize(data.RawName) + BuildUpgradeLevelSuffix(recipeName);
+                displayName = Localization.instance.Localize(data.RawName) + PinKey.BuildUpgradeLevelSuffix(recipeName);
             }
 
             displayName = displayName.Replace("\r", "").Replace("\n", "");
@@ -1268,7 +1254,7 @@ namespace ValheimRecipePinner
                 return null;
             }
 
-            bool forgeRoute = IsForgeUpgradeKey(recipeName);
+            bool forgeRoute = PinKey.IsForgeUpgradeKey(recipeName);
 
             foreach (var res in r.m_resources)
             {
@@ -1335,6 +1321,7 @@ namespace ValheimRecipePinner
                 };
             }
 
+            StationBadge.Resolve(data, r, recipeName, this);
             return data;
         }
     }

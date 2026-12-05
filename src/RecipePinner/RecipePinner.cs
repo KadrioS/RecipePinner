@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace ValheimRecipePinner
 {
-    [BepInPlugin("com.Kadrio.RecipePinner", "Recipe Pinner", "1.6.3")]
+    [BepInPlugin("com.Kadrio.RecipePinner", "Recipe Pinner", "1.7.0")]
     public partial class RecipePinnerPlugin : BaseUnityPlugin
     {
         public static RecipePinnerPlugin Instance;
@@ -38,6 +38,11 @@ namespace ValheimRecipePinner
         private float _nextLoadRetry = 0f;
         private const float ClearAllConfirmWindow = 2f;
         private float _clearAllArmedUntil = 0f;
+        private const float PinHoldSeconds = 0.3f;
+        private bool _pinKeyTracking;
+        private bool _pinHoldFired;
+        private float _pinKeyDownTime;
+        private Vector2 _pinKeyDownPos;
         private const float MaximumPinsSettleDelay = 1f;
         private bool _maximumPinsTrimPending = false;
         private float _maximumPinsChangedAt = 0f;
@@ -193,11 +198,21 @@ namespace ValheimRecipePinner
                 Input.GetKeyDown(HotkeyPin.Value) ||
                 Input.GetKeyDown(HotkeyClearAll.Value) ||
                 Input.GetKeyDown(HotkeyPageSwitch.Value) ||
-                Input.GetKeyDown(HotkeyGatheringList.Value);
+                Input.GetKeyDown(HotkeyGatheringList.Value) ||
+                Input.GetKeyDown(HotkeyPinCount.Value);
             // With no player the pins in memory are a previous character's; no hotkey may act on them.
             // A dead player's HUD is hidden, so a press there would act on pins nobody can see.
             bool hotkeysBlocked = recipePinnerHotkeyPressed &&
                 (Player.m_localPlayer == null || Player.m_localPlayer.IsDead() || AreRecipePinnerHotkeysBlocked());
+            // The key that opens the pin count panel also closes it, and nothing is applied.
+            KeyCode pinCountOpenKey = (HotkeyPinCount.Value != KeyCode.None && HotkeyPinCount.Value != HotkeyPin.Value)
+                ? HotkeyPinCount.Value
+                : HotkeyPin.Value;
+            if (PinCountPanel.IsOpen && Input.GetKeyDown(pinCountOpenKey))
+            {
+                DebugLogger.Log("PinCountPanel: closed by the open key");
+                PinCountPanel.CloseIfOpen();
+            }
             if (Input.GetKeyDown(HotkeyToggleVisibility.Value))
             {
                 if (!hotkeysBlocked)
@@ -213,21 +228,50 @@ namespace ValheimRecipePinner
 
             bool inBuildMode = Player.m_localPlayer != null && Player.m_localPlayer.InPlaceMode();
 
-            // Pin hotkey (blocked while modal or non-crafting inventory panels are open)
+            // Pin hotkey (blocked while modal or non-crafting inventory panels are open).
+            // Plain mode: a tap pins on release, a hold opens the pin count panel. With the override key
+            // set, or the unpin key held, the Pin hotkey pins on the press at once, and the panel opens
+            // on the override key instead.
+            bool pinCountOverride = HotkeyPinCount.Value != KeyCode.None && HotkeyPinCount.Value != HotkeyPin.Value;
             if (Input.GetKeyDown(HotkeyPin.Value) && !hotkeysBlocked)
             {
-                bool inventoryOpen = InventoryGui.instance != null && InventoryGui.IsVisible();
+                if (pinCountOverride || RecipeMgr.IsUnpinHotkeyHeld())
+                {
+                    DispatchPinKey(null);
+                }
+                else if ((InventoryGui.instance != null && InventoryGui.IsVisible()) || inBuildMode)
+                {
+                    _pinKeyTracking = true;
+                    _pinHoldFired = false;
+                    _pinKeyDownTime = Time.unscaledTime;
+                    _pinKeyDownPos = Input.mousePosition;
+                }
+            }
 
-                if (inventoryOpen)
+            if (_pinKeyTracking)
+            {
+                bool blockedNow = Player.m_localPlayer == null || Player.m_localPlayer.IsDead() || AreRecipePinnerHotkeysBlocked();
+                if (blockedNow)
                 {
-                    // In inventory: TogglePin handles shift internally (shift = decrease, no shift = increase)
-                    RecipeMgr.TryPinHoveredRecipe(InventoryGui.instance);
+                    _pinKeyTracking = false;
                 }
-                else if (inBuildMode)
+                else if (!Input.GetKey(HotkeyPin.Value))
                 {
-                    // In build mode: TogglePin handles shift internally (shift = decrease, no shift = increase)
-                    RecipeMgr.TryPinHoveredPiece();
+                    _pinKeyTracking = false;
+                    if (!_pinHoldFired)
+                        DispatchPinKey(null);
                 }
+                else if (!_pinHoldFired && Time.unscaledTime - _pinKeyDownTime >= PinHoldSeconds)
+                {
+                    _pinHoldFired = true;
+                    DispatchPinKey(key => OpenPinCountPanel(key, _pinKeyDownPos));
+                }
+            }
+
+            if (pinCountOverride && Input.GetKeyDown(HotkeyPinCount.Value) && !hotkeysBlocked)
+            {
+                _pinKeyDownPos = Input.mousePosition;
+                DispatchPinKey(key => OpenPinCountPanel(key, _pinKeyDownPos));
             }
 
             // Clear all pins hotkey (requires a confirming second press)
@@ -336,6 +380,23 @@ namespace ValheimRecipePinner
 
             if (trimmed > 0)
                 DataMgr?.SavePins();
+        }
+
+        // onKey null: pin the hovered recipe or piece as before. Otherwise it receives the pin key instead.
+        private void DispatchPinKey(System.Action<string> onKey)
+        {
+            bool inventoryOpen = InventoryGui.instance != null && InventoryGui.IsVisible();
+
+            if (inventoryOpen)
+                RecipeMgr.TryPinHoveredRecipe(InventoryGui.instance, onKey);
+            else if (Player.m_localPlayer != null && Player.m_localPlayer.InPlaceMode())
+                RecipeMgr.TryPinHoveredPiece(onKey);
+        }
+
+        private void OpenPinCountPanel(string key, Vector2 screenPos)
+        {
+            DebugLogger.Log($"Pin count panel requested for {key} at {screenPos}");
+            UIMgr?.ShowPinCountPanel(key, screenPos);
         }
 
         private bool AreRecipePinnerHotkeysBlocked()
@@ -575,8 +636,8 @@ namespace ValheimRecipePinner
                         }
 
                         // Both routes aimed at this level are settled now, so neither key stays.
-                        keysToRemove.Add($"{prefabName} ★{targetLevelKey}");
-                        keysToRemove.Add($"{prefabName} ★{targetLevelKey}F");
+                        keysToRemove.Add(PinKey.BuildUpgradeKey(prefabName, targetLevelKey, false));
+                        keysToRemove.Add(PinKey.BuildUpgradeKey(prefabName, targetLevelKey, true));
                         DebugLogger.Log($"Upgrade crafted: Unpinning target {prefabName} ★{targetLevelKey} (Base Level: {currentReadingLevel})");
                     }
                 }
@@ -705,7 +766,7 @@ namespace ValheimRecipePinner
         [HarmonyPrefix]
         public static bool Player_TakeInput_BlockDuringDialog()
         {
-            if (GroupNameDialog.IsDialogOpen || ConfirmDialog.IsDialogOpen)
+            if (GroupNameDialog.IsDialogOpen || ConfirmDialog.IsDialogOpen || PinCountPanel.IsOpen)
                 return false; // Skip original - no player input while a modal dialog is open
 
             if (Instance?.UIMgr != null && Instance.UIMgr.IsMyPinsPanelOpen)
@@ -738,7 +799,7 @@ namespace ValheimRecipePinner
         [HarmonyPrefix]
         public static bool PlayerController_TakeInput_BlockDuringDialog()
         {
-            if (GroupNameDialog.IsDialogOpen)
+            if (GroupNameDialog.IsDialogOpen || PinCountPanel.FieldFocused)
                 return false; // Skip original - no movement while the name field has focus
 
             return true;
@@ -753,7 +814,7 @@ namespace ValheimRecipePinner
         [HarmonyPostfix]
         public static void TextInput_IsVisible_WhileNaming(ref bool __result)
         {
-            if (GroupNameDialog.IsDialogOpen)
+            if (GroupNameDialog.IsDialogOpen || PinCountPanel.FieldFocused)
                 __result = true;
         }
 
@@ -765,7 +826,7 @@ namespace ValheimRecipePinner
         [HarmonyPostfix]
         public static void InventoryGui_UseButtonHeld_WhileNaming(ref bool __result)
         {
-            if (GroupNameDialog.IsDialogOpen)
+            if (GroupNameDialog.IsDialogOpen || PinCountPanel.FieldFocused)
                 __result = false;
         }
 
@@ -785,11 +846,12 @@ namespace ValheimRecipePinner
             if (localPlayer == null || localPlayer.IsDead() || localPlayer.InCutscene() || localPlayer.IsTeleporting())
             {
                 UIManager uiMgr = Instance != null ? Instance.UIMgr : null;
-                if (GroupNameDialog.IsDialogOpen || ConfirmDialog.IsDialogOpen || ControlsInfoPanel.IsOpen
+                if (GroupNameDialog.IsDialogOpen || ConfirmDialog.IsDialogOpen || ControlsInfoPanel.IsOpen || PinCountPanel.IsOpen
                     || (uiMgr != null && uiMgr.IsMyPinsPanelOpen))
                 {
                     if (uiMgr != null)
                         uiMgr.CloseMyPinsPanel();
+                    PinCountPanel.CloseIfOpen();
                     DebugLogger.Log("InventoryGui.Hide forced - My Pins panel and dialogs closed");
                 }
                 return true;
@@ -804,6 +866,12 @@ namespace ValheimRecipePinner
             if (ConfirmDialog.IsDialogOpen)
             {
                 DebugLogger.Verbose("InventoryGui.Hide blocked - ConfirmDialog is open");
+                return false;
+            }
+
+            if (PinCountPanel.IsOpen)
+            {
+                DebugLogger.Verbose("InventoryGui.Hide blocked - PinCountPanel is open");
                 return false;
             }
 

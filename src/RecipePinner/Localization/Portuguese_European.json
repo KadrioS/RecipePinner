@@ -57,5 +57,8 @@
   "ctrl_next_page": "Próxima Página da Interface",
   "ctrl_clear_all": "Limpar Todas as Fixações",
   "remove_in_group": "Não é possível remover: no grupo \"{0}\"",
-  "any_one_of": "Qualquer um de {0}"
+  "any_one_of": "Qualquer um de {0}",
+  "pin_count_adjusted": "A quantidade deve estar entre 1 e 99",
+  "pin_count_remove": "Remover",
+  "ctrl_pin_count": "Painel de quantidade de pins"
 }

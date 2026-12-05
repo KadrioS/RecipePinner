@@ -57,5 +57,8 @@
   "ctrl_next_page": "Pagina HUD următoare",
   "ctrl_clear_all": "Șterge toate fixările",
   "remove_in_group": "Nu se poate elimina: în grupul \"{0}\"",
-  "any_one_of": "Oricare din {0}"
+  "any_one_of": "Oricare din {0}",
+  "pin_count_adjusted": "Numărul trebuie să fie între 1 și 99",
+  "pin_count_remove": "Elimină",
+  "ctrl_pin_count": "Panou număr de fixări"
 }

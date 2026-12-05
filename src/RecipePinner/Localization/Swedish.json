@@ -57,5 +57,8 @@
   "ctrl_next_page": "Nästa HUD-sida",
   "ctrl_clear_all": "Rensa alla pins",
   "remove_in_group": "Kan inte tas bort: i gruppen \"{0}\"",
-  "any_one_of": "Valfri av {0}"
+  "any_one_of": "Valfri av {0}",
+  "pin_count_adjusted": "Antalet måste vara mellan 1 och 99",
+  "pin_count_remove": "Ta bort",
+  "ctrl_pin_count": "Panel för antal pins"
 }

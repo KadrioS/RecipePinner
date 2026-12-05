@@ -57,5 +57,8 @@
   "ctrl_next_page": "Következő oldal",
   "ctrl_clear_all": "Összes kitűzés törlése",
   "remove_in_group": "Nem távolítható el: a(z) \"{0}\" csoportban van",
-  "any_one_of": "{0} közül bármelyik"
+  "any_one_of": "{0} közül bármelyik",
+  "pin_count_adjusted": "A darabszámnak 1 és 99 között kell lennie",
+  "pin_count_remove": "Levesz",
+  "ctrl_pin_count": "Rögzítési darabszám panel"
 }

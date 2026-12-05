@@ -34,6 +34,11 @@ namespace ValheimRecipePinner
         private CanvasGroup _pinRootGroup;
         private bool _pinsMaskedForRoom = false;
 
+        // Frames a newly built root stays transparent. Its first frame is drawn before any layout,
+        // and the frame after with cards not yet fitted to the room and a mask measured from that.
+        private const int RootSettleFrames = 2;
+        private int _rootSettleFramesLeft;
+
         private const float DefaultVerticalPositionX = -40f;
         private const float DefaultVerticalPositionY = -250f;
         private const float MluMapListDisabledVerticalY = -275f;
@@ -48,6 +53,7 @@ namespace ValheimRecipePinner
         public void DestroyUI()
         {
             DebugLogger.Verbose("DestroyUI");
+            ClosePinCountPanel();
             if (_pinListRoot != null)
             {
                 Object.Destroy(_pinListRoot.gameObject);
@@ -83,6 +89,61 @@ namespace ValheimRecipePinner
             // It is only destroyed when inventory closes or player session changes.
 
             DebugLogger.Log("UI destroyed");
+        }
+
+        private PinCountPanel _pinCountPanel;
+
+        /// <summary>
+        /// Opens the pin count panel for one recipe, just below the given screen point. The one panel
+        /// object lives under the inventory while the inventory is open and under the HUD otherwise
+        /// (build mode), and is moved between the two on each open.
+        /// </summary>
+        public void ShowPinCountPanel(string key, Vector2 screenPos)
+        {
+            RecipeManager recipeMgr = RecipePinnerPlugin.Instance?.RecipeMgr;
+            if (recipeMgr == null) return;
+
+            bool fromInventory = InventoryGui.instance != null && InventoryGui.IsVisible();
+            Transform parent = null;
+            if (fromInventory)
+                parent = InventoryGui.instance.transform;
+            else if (Hud.instance != null && Hud.instance.m_rootObject != null)
+                parent = Hud.instance.m_rootObject.transform;
+
+            if (parent == null)
+            {
+                DebugLogger.Warning("ShowPinCountPanel: no parent for the panel");
+                return;
+            }
+
+            if (_cachedFont == null)
+                _cachedFont = GetGameFont();
+            if (_cachedFont == null)
+            {
+                DebugLogger.Error("ShowPinCountPanel: no valid font found");
+                return;
+            }
+
+            if (_pinCountPanel == null)
+            {
+                _pinCountPanel = UIBuilder.CreatePinCountPanel(parent, _cachedFont);
+                if (_pinCountPanel == null) return;
+            }
+            else if (_pinCountPanel.transform.parent != parent)
+            {
+                _pinCountPanel.transform.SetParent(parent, false);
+            }
+
+            int individual = recipeMgr.GetIndividualPinCount(key);
+            _pinCountPanel.Show(key, recipeMgr.GetPinTitle(key), Mathf.Max(1, individual), screenPos, fromInventory,
+                (k, count) => recipeMgr.SetPinCount(k, count),
+                individual > 0,
+                k => recipeMgr.RemoveIndividualPins(k));
+        }
+
+        public void ClosePinCountPanel()
+        {
+            PinCountPanel.CloseIfOpen();
         }
 
         public void ResetPage()
@@ -847,6 +908,10 @@ namespace ValheimRecipePinner
 
             RefreshResourceAmountStrings(pinData, containerMgr);
 
+            // The badge colour follows where the player stands; redraw only when it changes.
+            if (RecipePinnerPlugin.ShowStationRequirement.Value && StationBadge.RefreshState(pinData))
+                pinData.IsDirty = true;
+
             if (uiSlot.AccentBar != null)
             {
                 if (RecipePinnerPlugin.EnableCraftReadiness.Value)
@@ -935,8 +1000,8 @@ namespace ValheimRecipePinner
             else
             {
                 VisibleEdge(crafting).GetWorldCorners(_craftingCorners);
-                // A pin left of the window has nothing above it.
-                if (_slotCorners[2].x <= _craftingCorners[0].x) return 0;
+                // A card left of the window is measured too: the row draws every card as tall as
+                // the tallest, so a group there sets the height of the cards under the window.
                 cardRoom = (_craftingCorners[0].y - _slotCorners[0].y) / scale - CraftingWindowClearance;
             }
 
@@ -1013,7 +1078,11 @@ namespace ValheimRecipePinner
                     _pinRootGroup = _pinListRoot.gameObject.AddComponent<CanvasGroup>();
             }
 
-            float alpha = mask ? 0f : 1f;
+            bool settling = _rootSettleFramesLeft > 0;
+            if (settling)
+                _rootSettleFramesLeft--;
+
+            float alpha = (mask || settling) ? 0f : 1f;
             if (_pinRootGroup.alpha != alpha)
                 _pinRootGroup.alpha = alpha;
 
@@ -1099,6 +1168,7 @@ namespace ValheimRecipePinner
             _pinListRoot = rootObj.transform;
             _mapOrderChecked = false;
             _rootRaised = false;
+            _rootSettleFramesLeft = RootSettleFrames;
             _pinListRoot.localScale = Vector3.one * RecipePinnerPlugin.UIScale.Value;
 
             RectTransform rect = rootObj.GetComponent<RectTransform>();

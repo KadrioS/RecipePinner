@@ -57,5 +57,8 @@
   "ctrl_next_page": "Næsta HUD síða",
   "ctrl_clear_all": "Hreinsa allar festingar",
   "remove_in_group": "Ekki hægt að fjarlægja: í flokknum \"{0}\"",
-  "any_one_of": "Eitt af {0}"
+  "any_one_of": "Eitt af {0}",
+  "pin_count_adjusted": "Fjöldinn verður að vera á milli 1 og 99",
+  "pin_count_remove": "Fjarlægja",
+  "ctrl_pin_count": "Spjald fyrir fjölda festinga"
 }

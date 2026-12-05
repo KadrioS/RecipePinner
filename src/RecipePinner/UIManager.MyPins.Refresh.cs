@@ -137,7 +137,7 @@ namespace ValheimRecipePinner
                                         string rawToken = memberRecipe.m_item.m_itemData.m_shared != null ? memberRecipe.m_item.m_itemData.m_shared.m_name : null;
                                         if (Localization.instance != null && !string.IsNullOrEmpty(rawToken))
                                             memberName = Localization.instance.Localize(rawToken)
-                                                + RecipeManager.BuildUpgradeLevelSuffix(memberKey)
+                                                + PinKey.BuildUpgradeLevelSuffix(memberKey)
                                                 + RecipeManager.BuildUpgradeRouteSuffix(memberKey);
 
                                         if (memberRecipe.m_amount > 1) memberName += $" (x{memberRecipe.m_amount})";
@@ -166,11 +166,17 @@ namespace ValheimRecipePinner
                                     IsSubItem = true,
                                     ParentGroupName = groupName,
                                     GroupData = null,
-                                    Resources = GetStripResources(memberData)
+                                    Resources = GetStripResources(memberData),
+                                    BadgePin = memberData
                                 });
 
                                 if (memberData != null)
                                     RefreshResourceAmountStrings(memberData, amountContainers);
+
+                                // The HUD shares this object, so a changed colour must mark it for redraw there too.
+                                if (memberData != null && RecipePinnerPlugin.ShowStationRequirement.Value
+                                    && StationBadge.RefreshState(memberData))
+                                    memberData.IsDirty = true;
                             }
                         }
                     }
@@ -199,7 +205,7 @@ namespace ValheimRecipePinner
                     // shows only the level; here there is width for the route as well.
                     if (Localization.instance != null && !string.IsNullOrEmpty(rawToken))
                         displayName = Localization.instance.Localize(rawToken)
-                            + RecipeManager.BuildUpgradeLevelSuffix(entry)
+                            + PinKey.BuildUpgradeLevelSuffix(entry)
                             + RecipeManager.BuildUpgradeRouteSuffix(entry);
 
                     // Same suffix the HUD uses, so a 1x and a 5x recipe of the same item are
@@ -227,6 +233,9 @@ namespace ValheimRecipePinner
                 if (!_reusablePinLookup.TryGetValue(entry, out rowPinData)) rowPinData = null;
                 if (rowPinData != null)
                     RefreshResourceAmountStrings(rowPinData, amountContainers);
+                if (rowPinData != null && RecipePinnerPlugin.ShowStationRequirement.Value
+                    && StationBadge.RefreshState(rowPinData))
+                    rowPinData.IsDirty = true;
 
                 displayItems.Add(new MyPinDisplayItem
                 {
@@ -238,7 +247,8 @@ namespace ValheimRecipePinner
                     IsSubItem = false,
                     ParentGroupName = null,
                     GroupData = null,
-                    Resources = GetStripResources(rowPinData)
+                    Resources = GetStripResources(rowPinData),
+                    BadgePin = rowPinData
                 });
             }
 
@@ -265,6 +275,11 @@ namespace ValheimRecipePinner
                     slot.ParentGroupName = data.ParentGroupName;
 
                     slot.SetSubItemStyle(data.IsSubItem);
+
+                    // An expanded group and its member rows share one frame; the last row of the block closes it.
+                    bool nextIsMember = i + 1 < displayItems.Count && displayItems[i + 1].IsSubItem;
+                    bool groupOpen = data.IsGroup && _expandedGroups.Contains(data.Key);
+                    slot.SetGroupBorder(groupOpen || data.IsSubItem, groupOpen, !nextIsMember);
 
                     if (slot.NameText != null)
                         slot.NameText.text = data.DisplayName;
@@ -341,7 +356,14 @@ namespace ValheimRecipePinner
                         }
                     }
 
-                    slot.SetMaterialsVisible(matCount > 0);
+                    if (slot.Badge != null)
+                    {
+                        int badgeFontSize = (slot.NameText != null) ? slot.NameText.fontSize : 15;
+                        slot.Badge.Apply(data.BadgePin, badgeFontSize);
+                    }
+
+                    int lineCount = PlaceMaterialCells(slot, matCount);
+                    slot.SetMaterialsVisible(matCount > 0, lineCount);
 
                     string capturedKey = data.Key;
                     string capturedName = data.DisplayName;
@@ -452,6 +474,106 @@ namespace ValheimRecipePinner
             DebugLogger.Verbose($"My Pins list refreshed: {displayItems.Count} items ({ungroupedCount} individual)");
         }
 
+        // Puts a row's material cells on the strip's first line while they fit beside each other, and
+        // each further cell on the next line that has room, so a recipe with many materials does not
+        // widen the row past the panel. The station badge stays at the first line's end, under the
+        // row's buttons, and the cells share what is left of that line; the lines below have the whole
+        // width. Widths are estimated from the texts and measured against the scroll area, minus its
+        // scrollbar whether shown or not, so a row does not change when the scrollbar appears. Returns
+        // how many lines the cells use.
+        private int PlaceMaterialCells(MyPinItemUI slot, int matCount)
+        {
+            if (slot.MaterialsRoot == null) return 1;
+
+            int lineCount = 1;
+            int[] lineOf = null;
+            RectTransform list = _myPinsPanel.PinListRoot as RectTransform;
+            HorizontalLayoutGroup lineLayout = slot.MaterialsRoot.GetComponent<HorizontalLayoutGroup>();
+            StationBadgeUI badge = slot.Badge;
+
+            if (slot.MaterialsLine2 != null && list != null && lineLayout != null && matCount > 0)
+            {
+                float width = list.rect.width;
+                RectTransform scrollArea = (list.parent != null) ? list.parent.parent as RectTransform : null;
+                ScrollbarViewportFitter fitter = (scrollArea != null) ? scrollArea.GetComponent<ScrollbarViewportFitter>() : null;
+                if (fitter != null)
+                    width = scrollArea.rect.width - fitter.ScrollbarWidth;
+
+                float room = width - lineLayout.padding.horizontal;
+                if (slot.RowLayout != null)
+                    room -= slot.RowLayout.padding.horizontal;
+
+                float firstRoom = room;
+                if (badge != null && badge.gameObject.activeSelf)
+                {
+                    float levelWidth = (badge.LevelText != null && badge.LevelText.gameObject.activeSelf)
+                        ? badge.LevelText.preferredWidth : 0f;
+                    firstRoom -= lineLayout.spacing + badge.IconSize + 2f + levelWidth;
+                }
+
+                // Not laid out yet: one line, as before the strip had more than one.
+                if (firstRoom > 0f)
+                {
+                    float iconSize = (RecipePinnerPlugin.MaterialIconSize == null) ? 18f : RecipePinnerPlugin.MaterialIconSize.Value;
+                    float used = 0f;
+                    float lineRoom = firstRoom;
+                    lineOf = new int[matCount];
+
+                    for (int m = 0; m < matCount; m++)
+                    {
+                        MyPinMaterialUI cell = slot.MaterialCells[m];
+                        float textWidth = (cell != null && cell.AmountText != null) ? cell.AmountText.preferredWidth : 0f;
+                        float add = iconSize + 2f + textWidth;
+
+                        // A cell alone on a line stays there, even if it is wider than the line.
+                        if (used > 0f && used + lineLayout.spacing + add > lineRoom)
+                        {
+                            lineCount++;
+                            used = 0f;
+                            lineRoom = room;
+                        }
+
+                        used += (used > 0f ? lineLayout.spacing : 0f) + add;
+                        lineOf[m] = lineCount - 1;
+                    }
+                }
+            }
+
+            while (slot.ExtraLines.Count < lineCount - 2)
+            {
+                LayoutElement extraLayout;
+                Transform extraLine = UIBuilder.CreateMyPinMaterialLine(slot.transform, lineLayout.spacing, out extraLayout);
+                slot.ExtraLines.Add(extraLine);
+                slot.ExtraLineLayouts.Add(extraLayout);
+            }
+
+            for (int m = 0; m < slot.MaterialCells.Count; m++)
+            {
+                MyPinMaterialUI cell = slot.MaterialCells[m];
+                if (cell == null) continue;
+
+                int line = (lineOf != null && m < matCount) ? lineOf[m] : 0;
+                Transform target = slot.MaterialsRoot;
+                if (line == 1)
+                    target = slot.MaterialsLine2;
+                else if (line >= 2)
+                    target = slot.ExtraLines[line - 2];
+
+                if (cell.transform.parent != target)
+                    cell.transform.SetParent(target, false);
+                cell.transform.SetAsLastSibling();
+            }
+
+            if (badge != null)
+            {
+                if (badge.transform.parent != slot.MaterialsRoot)
+                    badge.transform.SetParent(slot.MaterialsRoot, false);
+                badge.transform.SetAsLastSibling();
+            }
+
+            return lineCount;
+        }
+
         // A recipe crafted from any one of its requirements shows its one summary row, as on the HUD.
         private static List<PinnedResData> GetStripResources(PinnedRecipeData pin)
         {
@@ -478,5 +600,8 @@ namespace ValheimRecipePinner
         // The row's own materials. Null for a group row, which deliberately shows none: a group's
         // merged list is what hid "which member could I craft right now" in the first place.
         public List<PinnedResData> Resources;
+
+        // The pin whose station badge this row shows. Null for a group row, which has none.
+        public PinnedRecipeData BadgePin;
     }
 }

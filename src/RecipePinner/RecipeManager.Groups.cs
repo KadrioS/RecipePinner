@@ -347,21 +347,9 @@ namespace ValheimRecipePinner
             return null;
         }
 
-        /// <summary>
-        /// Returns how many total claims all groups make on this recipe.
-        /// Uses MemberCounts (variable per-group claims) instead of flat 1-per-group.
-        /// </summary>
         public int GetGroupClaimCount(string recipeKey)
         {
-            int count = 0;
-            foreach (var grp in PinGroups.Values)
-            {
-                if (grp.MemberCounts.TryGetValue(recipeKey, out int mc))
-                    count += mc;
-                else if (grp.MemberRecipeKeys.Contains(recipeKey))
-                    count += 1; // Fallback for legacy data without MemberCounts
-            }
-            return count;
+            return GroupClaims.ClaimCount(PinGroups, recipeKey);
         }
 
         public int TrimToMaximumPins(int maxEffectivePins)
@@ -439,42 +427,14 @@ namespace ValheimRecipePinner
             return removed;
         }
 
-        /// <summary>
-        /// The effective pin count DisbandGroup would leave behind: the group's row goes, and each
-        /// member becomes a row unless other groups still claim every copy of it.
-        /// </summary>
         public int GetEffectivePinCountAfterDisband(string groupName)
         {
-            if (!PinGroups.TryGetValue(groupName, out PinGroupData group))
-                return GetEffectivePinCount();
-
-            int count = PinGroups.Count - 1;
-            foreach (var kvp in PinnedRecipes)
-            {
-                int claimCount = GetGroupClaimCount(kvp.Key);
-                if (group.MemberRecipeKeys.Contains(kvp.Key))
-                    claimCount -= group.MemberCounts.TryGetValue(kvp.Key, out int memberClaim) ? memberClaim : 1;
-                if (kvp.Value > claimCount)
-                    count++;
-            }
-            return count;
+            return GroupClaims.EffectivePinCountAfterDisband(PinnedRecipes, PinGroups, groupName);
         }
 
-        /// <summary>
-        /// Returns the effective (visual) pin count:
-        /// each group = 1 pin, each recipe with excess beyond group claims = 1 pin.
-        /// Used for limit checks instead of raw PinnedRecipes.Count.
-        /// </summary>
         public int GetEffectivePinCount()
         {
-            int count = PinGroups.Count;
-            foreach (var kvp in PinnedRecipes)
-            {
-                int claimCount = GetGroupClaimCount(kvp.Key);
-                if (kvp.Value > claimCount)
-                    count++;
-            }
-            return count;
+            return GroupClaims.EffectivePinCount(PinnedRecipes, PinGroups);
         }
     }
 }

@@ -1,3 +1,20 @@
+### 1.7.0
+
+#### Added
+
+* Each pin now shows which crafting station it needs: the station's icon and its minimum level, at the right of the pin's name and in My Pins. Inside that station's area the level turns green when the station is good enough and red when it is not. Build pieces and Forge of Potential upgrades show the station without a level. You can turn it off with Show Station Requirement.
+* A pin count panel: hold the pin key (Mouse2 by default) over a recipe or a build piece, in the inventory or in build mode, and a small panel opens below the pointer. Drag the slider (1-20) or click the number and type up to 99, then Confirm to pin that many copies, or Unpin to remove the recipe's own copies (a group keeps its share). A quick tap still pins one copy, on release. Esc, Cancel, a click outside, or pressing the key again closes the panel without changing anything. A new setting, `HotkeyPinCount` (off by default), opens the panel with its own key; the pin key then pins on press. The Controls window lists it too.
+
+* In My Pins, an expanded group is now drawn inside a thin frame, and its members start at the same left edge as the pins outside it, so a group is easier to tell apart from the pins around it.
+
+#### Fixed
+
+* With a group and three or more single pins, your pins at the bottom right no longer disappear when you open the inventory; the group's card gets shorter to fit under the crafting window instead.
+* In My Pins, a pin with many materials (such as the Fishing Hat) now puts the materials that do not fit on further lines, instead of growing wider than the window and pushing its buttons out.
+* Your pins no longer flash in the wrong place or size for a moment when you open or close the inventory.
+
+---
+
 ### 1.6.3
 
 #### Fixed

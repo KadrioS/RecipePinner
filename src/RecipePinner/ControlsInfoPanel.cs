@@ -133,6 +133,13 @@ namespace ValheimRecipePinner
             CreateRow(loc?.GetText("ctrl_gathering")  ?? "Toggle Gathering List",   listKey);
             CreateRow(loc?.GetText("ctrl_next_page")  ?? "Next HUD Page",           pageKey);
             CreateRow(loc?.GetText("ctrl_clear_all")  ?? "Clear All Pins",          clearKey);
+
+            // The panel opens on a held Pin key, or on its own key when HotkeyPinCount names one.
+            KeyCode countKey = RecipePinnerPlugin.HotkeyPinCount?.Value ?? KeyCode.None;
+            bool countOwnKey = countKey != KeyCode.None
+                && countKey != (RecipePinnerPlugin.HotkeyPin?.Value ?? KeyCode.Mouse2);
+            CreateRow(loc?.GetText("ctrl_pin_count") ?? "Pin Count Panel",
+                countOwnKey ? FormatKey(countKey) : "Hold " + pinKey);
         }
 
         /// <summary>Adds a gold section header row to the scroll content.</summary>

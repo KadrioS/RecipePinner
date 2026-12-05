@@ -57,5 +57,8 @@
   "ctrl_next_page": "Další stránka rozhraní",
   "ctrl_clear_all": "Vymazat všechna připnutí",
   "remove_in_group": "Nelze odebrat: ve skupině \"{0}\"",
-  "any_one_of": "Kterýkoli z {0}"
+  "any_one_of": "Kterýkoli z {0}",
+  "pin_count_adjusted": "Počet musí být mezi 1 a 99",
+  "pin_count_remove": "Odebrat",
+  "ctrl_pin_count": "Panel počtu připnutí"
 }

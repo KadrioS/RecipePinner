@@ -334,6 +334,11 @@ namespace ValheimRecipePinner
                 _myPinsPanel.transform.SetAsLastSibling();
                 if (_groupNameDialog != null) _groupNameDialog.transform.SetAsLastSibling();
 
+                // A panel built this frame has not been laid out yet, and the rows are sized
+                // against the list's width.
+                if (_myPinsPanel.PanelRect != null)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(_myPinsPanel.PanelRect);
+
                 RefreshMyPinsList();
                 DebugLogger.Log("My Pins panel opened (with overlay)");
             }

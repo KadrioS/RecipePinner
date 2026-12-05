@@ -57,5 +57,8 @@
   "ctrl_next_page": "Kitas sąsajos puslapis",
   "ctrl_clear_all": "Išvalyti visus segtukus",
   "remove_in_group": "Negalima pašalinti: grupėje \"{0}\"",
-  "any_one_of": "Bet kuris iš {0}"
+  "any_one_of": "Bet kuris iš {0}",
+  "pin_count_adjusted": "Skaičius turi būti nuo 1 iki 99",
+  "pin_count_remove": "Pašalinti",
+  "ctrl_pin_count": "Prisegimų skaičiaus skydelis"
 }

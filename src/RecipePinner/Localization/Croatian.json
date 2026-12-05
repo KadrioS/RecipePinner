@@ -57,5 +57,8 @@
   "ctrl_next_page": "Sljedeća stranica sučelja",
   "ctrl_clear_all": "Očisti sve pribadače",
   "remove_in_group": "Nije moguće ukloniti: u grupi \"{0}\"",
-  "any_one_of": "Bilo koji od {0}"
+  "any_one_of": "Bilo koji od {0}",
+  "pin_count_adjusted": "Broj mora biti između 1 i 99",
+  "pin_count_remove": "Ukloni",
+  "ctrl_pin_count": "Ploča za broj pinova"
 }

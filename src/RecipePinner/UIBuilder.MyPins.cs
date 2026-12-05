@@ -588,7 +588,33 @@ namespace ValheimRecipePinner
             matsLe.flexibleWidth = 1;
 
             item.MaterialsRoot = matsRow.transform;
+            item.MaterialsLayout = matsLe;
+
+            // At the strip's right end, under the row's buttons, so the name keeps its width.
+            item.Badge = CreateStationBadge(matsRow.transform, font, 28, 15, true);
             matsRow.SetActive(false);
+
+            // The second line takes the cells the first cannot hold; built like the first.
+            GameObject matsRow2 = new GameObject("Materials2", typeof(RectTransform)) { layer = 5 };
+            matsRow2.transform.SetParent(go.transform, false);
+
+            HorizontalLayoutGroup matsHlg2 = matsRow2.AddComponent<HorizontalLayoutGroup>();
+            matsHlg2.childControlHeight = true;
+            matsHlg2.childControlWidth = true;
+            matsHlg2.childForceExpandHeight = false;
+            matsHlg2.childForceExpandWidth = false;
+            matsHlg2.childAlignment = TextAnchor.MiddleLeft;
+            matsHlg2.spacing = matsHlg.spacing;
+            matsHlg2.padding = new RectOffset(2, 2, 0, 0);
+
+            LayoutElement matsLe2 = matsRow2.AddComponent<LayoutElement>();
+            matsLe2.minHeight = stripHeight;
+            matsLe2.preferredHeight = stripHeight;
+            matsLe2.flexibleWidth = 1;
+
+            item.MaterialsLine2 = matsRow2.transform;
+            item.MaterialsLine2Layout = matsLe2;
+            matsRow2.SetActive(false);
 
             Button expandBtn = CreateSmallVanillaButton(topRow.transform, "\u25BA", size: 26);
             expandBtn.gameObject.name = "ExpandBtn";
@@ -691,7 +717,66 @@ namespace ValheimRecipePinner
             Button delBtn = CreateSmallVanillaButton(topRow.transform, "X");
             item.DeleteButton = delBtn;
 
+            item.BorderTop = CreateGroupBorderEdge(go.transform, "BorderTop", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, -2f), new Vector2(-1f, 0f));
+            item.BorderBottom = CreateGroupBorderEdge(go.transform, "BorderBottom", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-1f, 2f));
+            item.BorderLeft = CreateGroupBorderEdge(go.transform, "BorderLeft", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 0f), new Vector2(3f, 0f));
+            item.BorderRight = CreateGroupBorderEdge(go.transform, "BorderRight", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-3f, 0f), new Vector2(-1f, 0f));
+
             return item;
+        }
+
+        /// <summary>
+        /// Builds one edge of the frame around an expanded group: a thin image the row's layout
+        /// ignores, anchored to the row's rect. Starts hidden.
+        /// </summary>
+        private static RectTransform CreateGroupBorderEdge(Transform row, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform)) { layer = 5 };
+            go.transform.SetParent(row, false);
+
+            LayoutElement le = go.AddComponent<LayoutElement>();
+            le.ignoreLayout = true;
+
+            Image img = go.AddComponent<Image>();
+            img.color = new Color(1f, 0.631f, 0.239f, 0.55f);
+            img.raycastTarget = false;
+
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+
+            go.SetActive(false);
+            return rt;
+        }
+
+        /// <summary>
+        /// Builds one more line of a row's materials strip, built like the second line: a horizontal
+        /// layout that sizes its cells by their LayoutElements. Starts hidden.
+        /// </summary>
+        public static Transform CreateMyPinMaterialLine(Transform row, float spacing, out LayoutElement layout)
+        {
+            GameObject go = new GameObject("MaterialsExtra", typeof(RectTransform)) { layer = 5 };
+            go.transform.SetParent(row, false);
+
+            HorizontalLayoutGroup hlg = go.AddComponent<HorizontalLayoutGroup>();
+            hlg.childControlHeight = true;
+            hlg.childControlWidth = true;
+            hlg.childForceExpandHeight = false;
+            hlg.childForceExpandWidth = false;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+            hlg.spacing = spacing;
+            hlg.padding = new RectOffset(2, 2, 0, 0);
+
+            layout = go.AddComponent<LayoutElement>();
+            float stripHeight = MyPinItemUI.MaterialsStripHeight;
+            layout.minHeight = stripHeight;
+            layout.preferredHeight = stripHeight;
+            layout.flexibleWidth = 1;
+
+            go.SetActive(false);
+            return go.transform;
         }
 
         public static MyPinMaterialUI CreateMyPinMaterialCell(Transform parent, Font font)

@@ -24,6 +24,13 @@ namespace ValheimRecipePinner
         // lists every alternative; the pin, My Pins, a group's totals and the Gathering List use
         // this one row instead.
         public PinnedResData AnyOneRow;
+
+        // The station this pin needs (null for none) and its minimum level (0 for a build piece,
+        // which has none). StationState is the badge colour for where the player stands now.
+        public string StationName;
+        public Sprite StationIcon;
+        public int StationLevel;
+        public int StationState;
     }
 
     public class PinnedResData
@@ -48,15 +55,8 @@ namespace ValheimRecipePinner
         public List<PinnedResData> Alternatives;
     }
 
-    public class PinGroupData
+    public class PinGroupData : GroupClaimData
     {
-        public string GroupName;
-        public List<string> MemberRecipeKeys = new List<string>();
-        /// <summary>
-        /// Per-member claim counts. Key = recipe key, Value = how many this group claims.
-        /// Default 1 per member on group creation. Modified by sub-item +/-.
-        /// </summary>
-        public Dictionary<string, int> MemberCounts = new Dictionary<string, int>();
         public List<PinnedRecipeData> MemberPins = new List<PinnedRecipeData>();
         public List<PinnedResData> MergedResources = new List<PinnedResData>();
         public List<Sprite> MemberIcons = new List<Sprite>();

@@ -21,7 +21,9 @@ Hover a crafting recipe or a Hammer build piece, press the Pin key, and it lands
 
 [center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.6.1/assets/images/Vertical.png[/img][/center]
 
-Press the key again on the same recipe to pin a second copy, a third, a tenth — every total scales with it.
+Press the key again on the same recipe to pin a second copy, a third, a tenth — every total scales with it. Or hold the key down and a small panel opens: drag a slider or type a number, then confirm to pin that many at once. The same panel has an Unpin button.
+
+[center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.7.0/assets/images/PinCountPanel.png[/img][/center]
 
 Pin something more than once and each row also shows what [b]one[/b] of them costs, in brackets. Ten stone axes need fifty wood, so with eight in your bag the row reads:
 
@@ -35,6 +37,10 @@ Your Pin and Unpin keys appear in Valheim's own button-hint bar, next to Move an
 
 Upgrades can be pinned the same way, and the pin shows what that next level actually costs. Pin one at the [b]Forge of Potential[/b] and it asks for the Idol the Forge charges instead of the ordinary materials — including the levels past an item's usual cap that only the Forge can reach.
 
+Each pin also shows the crafting station it needs: the station's icon and its minimum level, at the right of the name and in the My Pins panel. Stand inside that station's area and the level turns green when the station is good enough and red when it is not. Build pieces and Forge upgrades show the station without a level. If you do not want it, [b]Show Station Requirement[/b] switches it off.
+
+[center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.7.0/assets/images/StationBadgeOk.png[/img] [img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.7.0/assets/images/StationBadgeLow.png[/img][/center]
+
 [size=4][b]🧩 Turn a whole project into one pin[/b][/size]
 
 An armour set is not one recipe. Pin each piece separately and your HUD fills up while the thing you actually want to know — what the whole project costs — is written nowhere.
@@ -43,9 +49,9 @@ Select them in the [b]My Pins[/b] panel and combine them into a named [b]group[/
 
 [center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.6.1/assets/images/PinGroups.png[/img][/center]
 
-Expand the group in the [b]My Pins[/b] panel and every member shows its own materials underneath its name, which answers the question a merged list never can: [b]which one of these can I make right now?[/b]
+Expand the group in the [b]My Pins[/b] panel and every member shows its own materials underneath its name, which answers the question a merged list never can: [b]which one of these can I make right now?[/b] An open group sits inside a thin frame, so it never blends in with the pins around it.
 
-[center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.6.1/assets/images/GroupMembers.png[/img][/center]
+[center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.7.0/assets/images/GroupMembers.png[/img][/center]
 
 From the panel you can also:
 
@@ -96,7 +102,7 @@ Recipe Pinner follows the language you play in. There is nothing to set and noth
 
 Some of those translations were AI-assisted, so one may read awkwardly in your language. Please report it if it does — or fix it yourself and keep the fix. The language files sit in a plain folder next to the mod, one line per piece of text, and a text editor is the only tool you need.
 
-[center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.6.1/assets/images/Languages.png[/img][/center]
+[center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.7.0/assets/images/Languages.png[/img][/center]
 
 [center]──────────────────────────────────────────────────────────────────[/center]
 
@@ -145,7 +151,7 @@ Some of those translations were AI-assisted, so one may read awkwardly in your l
 
 [size=5][b]🕹️ Getting Started[/b][/size]
 
-[b]Pin something.[/b] Open a crafting station or the Hammer's build menu, hover a recipe or a piece, and press [font=Courier New]Mouse Wheel Click[/font] (shown as [font=Courier New]Mouse-3[/font] in the button-hint bar). It lands on your HUD with its materials. Press the same key again on the same recipe to pin a second copy; hold [font=Courier New]Left Shift[/font] and press it to take one back off.
+[b]Pin something.[/b] Open a crafting station or the Hammer's build menu, hover a recipe or a piece, and press [font=Courier New]Mouse Wheel Click[/font] (shown as [font=Courier New]Mouse-3[/font] in the button-hint bar). It lands on your HUD with its materials. Press the same key again on the same recipe to pin a second copy, or hold it down to choose how many; hold [font=Courier New]Left Shift[/font] and press it to take one back off.
 
 [b]Open the panel.[/b] With your inventory open, click the pin icon just left of the crafting panel's [b]CRAFT[/b] tab — hover it and it reads [b]MY PINS[/b]. That is everything you have pinned, each row with its own materials, and the controls to change a count or remove a pin.
 
@@ -163,6 +169,7 @@ That is all you need to start. Everything below is controls, settings and the fi
 [tr][th]Action[/th][th]Default[/th][/tr]
 [tr][td]Pin recipe / add count[/td][td][font=Courier New]Mouse Wheel Click[/font][/td][/tr]
 [tr][td]Decrease / remove pin[/td][td][font=Courier New]Left Shift[/font] + [font=Courier New]Mouse Wheel Click[/font][/td][/tr]
+[tr][td]Choose how many to pin[/td][td]Hold [font=Courier New]Mouse Wheel Click[/font] (or set a key of its own)[/td][/tr]
 [tr][td]Toggle HUD overlay[/td][td][font=Courier New]F7[/font][/td][/tr]
 [tr][td]Toggle Gathering List[/td][td][font=Courier New]F8[/font][/td][/tr]
 [tr][td]Cycle HUD pages[/td][td][font=Courier New]Left Alt[/font][/td][/tr]
@@ -217,19 +224,19 @@ The screenshots above show the core loop. These cover the rest — layouts, grou
 
 [center]Hammer build pieces pin exactly like recipes, straight from the build menu.[/center]
 
-[center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.6.1/assets/images/BuildPiecePin.png[/img][/center]
+[center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.7.0/assets/images/BuildPiecePin.png[/img][/center]
 
 [center][b]Upgrades[/b][/center]
 
 [center]An upgrade pinned at the Forge of Potential asks for the Idol instead of the ordinary materials.[/center]
 
-[center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.6.1/assets/images/ForgeUpgradePin.png[/img][/center]
+[center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.7.0/assets/images/ForgeUpgradePin.png[/img][/center]
 
 [center][b]Panels and lists[/b][/center]
 
 [center]The info button in the My Pins panel, showing your current keys without leaving the game.[/center]
 
-[center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.6.1/assets/images/ControlsInfo.png[/img][/center]
+[center][img]https://cdn.jsdelivr.net/gh/KadrioS/RecipePinner@1.7.0/assets/images/ControlsInfo.png[/img][/center]
 
 [center]The Gathering List on its own, totalling every pin at once.[/center]
 
@@ -248,9 +255,9 @@ Install [url=https://valheim.thunderstore.io/package/Azumatt/Official_BepInEx_Co
 [table]
 [tr][th]Section[/th][th]What it covers[/th][/tr]
 [tr][td][b]General[/b][/td][td]Enable the mod, language override, layout mode, pin limit, pins per page, auto-unpin after crafting or building[/td][/tr]
-[tr][td][b]Controls[/b][/td][td]Every hotkey: pin, unpin, toggle visibility, Gathering List, page switch, clear all; and whether the button-hint bar shrinks to fit when the Pin and Unpin hints would push it off screen[/td][/tr]
+[tr][td][b]Controls[/b][/td][td]Every hotkey: pin, unpin, an optional key of its own for the pin count panel, toggle visibility, Gathering List, page switch, clear all; and whether the button-hint bar shrinks to fit when the Pin and Unpin hints would push it off screen[/td][/tr]
 [tr][td][b]Chest Scanner[/b][/td][td]Whether nearby chests count toward your materials, plus scan range and interval[/td][/tr]
-[tr][td][b]HUD Appearance[/b][/td][td]UI scale, background opacity, the inventory's wooden background, showing pins only while the inventory is open, font sizes, recipe/material/group icon sizes, the craft-readiness bar, the single-unit bracket[/td][/tr]
+[tr][td][b]HUD Appearance[/b][/td][td]UI scale, background opacity, the inventory's wooden background, showing pins only while the inventory is open, font sizes, recipe/material/group icon sizes, the craft-readiness bar, the single-unit bracket, whether each pin shows the crafting station it needs[/td][/tr]
 [tr][td][b]Colors[/b][/td][td]The three material states, the recipe name, and both readiness-bar colors[/td][/tr]
 [tr][td][b]Pagination[/b][/td][td]Page dot size, spacing, color and inactive opacity[/td][/tr]
 [tr][td][b]Gathering List[/b][/td][td]Turn it on, at how many pins it opens by itself, column count, font sizes, where it sits beside an open chest, and whether a single pin takes its place[/td][/tr]
@@ -350,13 +357,13 @@ Things I may build next. No promises on any of them, and the one at the bottom s
 [list]
 [*][b]Group readiness bar:[/b] split a group's accent bar into one segment per member, so a single glance tells you which recipes in the project are already craftable.[/*]
 [*][b]Chest Scanner in the readiness bar:[/b] turn the bar yellow when a recipe is craftable only with nearby chest contents, matching how the material counts already behave.[/*]
-[*][b]Hold-to-pin quantity:[/b] hold the Pin key to choose how many copies to pin, instead of pressing it once per copy.[/*]
-[*][b]Station requirement on the pin:[/b] show which crafting station a recipe needs and at what level, so a pin can tell you the materials are ready but the station is not.[/*]
 [*][b]Ready-made pin sets:[/b] pin a whole kit at once — an iron set, a bronze set — instead of picking the recipes one by one.[/*]
 [*][b]Share a group to chat:[/b] send a group's material list into the chat window so a co-op party knows what to collect.[/*]
 [*][b]Pinned recipe highlight:[/b] mark pinned recipes inside the crafting panel. This one may not be feasible.[/*]
 [*][b]Gamepad support[/b], material-gathered notifications, auto-sorting craftable pins to the top, chest highlighting, VNEI, and more compatibility work with other UI and crafting mods.[/*]
 [*]✅ [s][b]Pin keybind hint:[/b] show the Pin control in the game's own hint bar, next to Move and Use.[/s] Shipped in 1.5.0.[/*]
+[*]✅ [s][b]Hold-to-pin quantity:[/b] hold the Pin key to choose how many copies to pin, instead of pressing it once per copy.[/s] Shipped in 1.7.0.[/*]
+[*]✅ [s][b]Station requirement on the pin:[/b] show which crafting station a recipe needs and at what level, so a pin can tell you the materials are ready but the station is not.[/s] Shipped in 1.7.0.[/*]
 [/list]
 
 [center]──────────────────────────────────────────────────────────────────[/center]

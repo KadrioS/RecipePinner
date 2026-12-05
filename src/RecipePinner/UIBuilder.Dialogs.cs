@@ -19,7 +19,7 @@ namespace ValheimRecipePinner
             // Slightly extend beyond My Pins to give the controls content room.
             // Kept generous on the horizontal axis so long translated labels and
             // instruction lines do not wrap or clip.
-            rt.offsetMin = new Vector2(-80, -125); // 80px wider left, 125px taller bottom
+            rt.offsetMin = new Vector2(-80, -155); // 80px wider left, 155px taller bottom
             rt.offsetMax = new Vector2(80, 20);    // 80px wider right, 20px taller top
 
             Image bg = go.AddComponent<Image>();
@@ -399,6 +399,288 @@ namespace ValheimRecipePinner
             overlayObj.SetActive(false);
             DebugLogger.Log("Confirm Dialog created");
             return dialog;
+        }
+
+        /// <summary>
+        /// Creates the pin count panel: a click-catching backdrop with a small panel on it.
+        /// </summary>
+        public static PinCountPanel CreatePinCountPanel(Transform parent, Font font)
+        {
+            DebugLogger.Log("Creating Pin Count Panel");
+
+            GameObject rootObj = new GameObject("PinCountPanelRoot", typeof(RectTransform)) { layer = 5 };
+            rootObj.transform.SetParent(parent, false);
+
+            PinCountPanel panel = rootObj.AddComponent<PinCountPanel>();
+
+            LayoutElement rootLe = rootObj.AddComponent<LayoutElement>();
+            rootLe.ignoreLayout = true;
+
+            RectTransform rootRect = rootObj.GetComponent<RectTransform>();
+            rootRect.anchorMin = Vector2.zero;
+            rootRect.anchorMax = Vector2.one;
+            rootRect.offsetMin = Vector2.zero;
+            rootRect.offsetMax = Vector2.zero;
+
+            // The backdrop is its own child, a sibling of the panel box: a Button on the root would
+            // receive every click on the box too, because pointer events bubble up to the first handler.
+            GameObject backdropObj = new GameObject("Backdrop", typeof(RectTransform)) { layer = 5 };
+            backdropObj.transform.SetParent(rootObj.transform, false);
+            RectTransform backdropRect = backdropObj.GetComponent<RectTransform>();
+            backdropRect.anchorMin = Vector2.zero;
+            backdropRect.anchorMax = Vector2.one;
+            backdropRect.offsetMin = Vector2.zero;
+            backdropRect.offsetMax = Vector2.zero;
+            Image backdrop = backdropObj.AddComponent<Image>();
+            backdrop.color = new Color(0f, 0f, 0f, 0.25f);
+            backdrop.raycastTarget = true;
+            Button backdropBtn = backdropObj.AddComponent<Button>();
+            backdropBtn.targetGraphic = backdrop;
+            backdropBtn.transition = Selectable.Transition.None;
+            panel.BackdropButton = backdropBtn;
+
+            GameObject boxObj = new GameObject("Panel", typeof(RectTransform)) { layer = 5 };
+            boxObj.transform.SetParent(rootObj.transform, false);
+            RectTransform boxRect = boxObj.GetComponent<RectTransform>();
+            boxRect.anchorMin = new Vector2(0.5f, 0.5f);
+            boxRect.anchorMax = new Vector2(0.5f, 0.5f);
+            boxRect.pivot = new Vector2(0.5f, 1f);
+            boxRect.sizeDelta = new Vector2(380f, 170f);
+            panel.PanelRect = boxRect;
+
+            Image boxBg = boxObj.AddComponent<Image>();
+            if (TryGetTrophiesPanelBackground(out Sprite boxSprite, out Material boxMaterial))
+            {
+                boxBg.sprite = boxSprite;
+                boxBg.material = boxMaterial;
+                boxBg.type = (boxSprite.border != Vector4.zero) ? Image.Type.Sliced : Image.Type.Simple;
+                boxBg.color = Color.white;
+            }
+            else
+            {
+                Sprite boxFallback = GetBackgroundSprite();
+                boxBg.sprite = boxFallback;
+                boxBg.type = Image.Type.Simple;
+                boxBg.color = new Color(0.1f, 0.1f, 0.1f, 0.95f);
+            }
+            boxBg.raycastTarget = true;
+
+            VerticalLayoutGroup boxVlg = boxObj.AddComponent<VerticalLayoutGroup>();
+            boxVlg.childControlHeight = true;
+            boxVlg.childControlWidth = true;
+            boxVlg.childForceExpandHeight = false;
+            boxVlg.childForceExpandWidth = true;
+            boxVlg.spacing = 10;
+            boxVlg.padding = new RectOffset(20, 20, 16, 10);
+
+            // Title: the recipe's name.
+            GameObject titleObj = new GameObject("Title", typeof(RectTransform)) { layer = 5 };
+            titleObj.transform.SetParent(boxObj.transform, false);
+            Text titleText = titleObj.AddComponent<Text>();
+            titleText.raycastTarget = false;
+            titleText.font = font;
+            titleText.fontSize = 18;
+            titleText.resizeTextForBestFit = true;
+            titleText.resizeTextMinSize = 12;
+            titleText.resizeTextMaxSize = 18;
+            titleText.alignment = TextAnchor.MiddleCenter;
+            titleText.color = ValheimOrange;
+            titleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            titleText.verticalOverflow = VerticalWrapMode.Truncate;
+            LayoutElement titleLe = titleObj.AddComponent<LayoutElement>();
+            titleLe.minHeight = 28;
+            titleLe.preferredHeight = 28;
+            titleLe.flexibleWidth = 1;
+            panel.TitleText = titleText;
+
+            // Slider and number field side by side.
+            GameObject rowObj = new GameObject("CountRow", typeof(RectTransform)) { layer = 5 };
+            rowObj.transform.SetParent(boxObj.transform, false);
+            HorizontalLayoutGroup rowHlg = rowObj.AddComponent<HorizontalLayoutGroup>();
+            rowHlg.childControlHeight = true;
+            rowHlg.childControlWidth = true;
+            rowHlg.childForceExpandHeight = false;
+            rowHlg.childForceExpandWidth = false;
+            rowHlg.childAlignment = TextAnchor.MiddleCenter;
+            rowHlg.spacing = 12;
+            LayoutElement rowLe = rowObj.AddComponent<LayoutElement>();
+            rowLe.minHeight = 34;
+            rowLe.preferredHeight = 34;
+            rowLe.flexibleWidth = 1;
+
+            GameObject sliderObj = new GameObject("Slider", typeof(RectTransform)) { layer = 5 };
+            sliderObj.transform.SetParent(rowObj.transform, false);
+            LayoutElement sliderLe = sliderObj.AddComponent<LayoutElement>();
+            sliderLe.minHeight = 28;
+            sliderLe.preferredHeight = 28;
+            sliderLe.flexibleWidth = 1;
+
+            GameObject trackObj = new GameObject("Background", typeof(RectTransform)) { layer = 5 };
+            trackObj.transform.SetParent(sliderObj.transform, false);
+            RectTransform trackRect = trackObj.GetComponent<RectTransform>();
+            trackRect.anchorMin = new Vector2(0f, 0.35f);
+            trackRect.anchorMax = new Vector2(1f, 0.65f);
+            trackRect.offsetMin = Vector2.zero;
+            trackRect.offsetMax = Vector2.zero;
+            Image trackImg = trackObj.AddComponent<Image>();
+            trackImg.color = new Color(0.15f, 0.12f, 0.08f, 0.95f);
+            trackImg.raycastTarget = true;
+
+            GameObject fillAreaObj = new GameObject("Fill Area", typeof(RectTransform)) { layer = 5 };
+            fillAreaObj.transform.SetParent(sliderObj.transform, false);
+            RectTransform fillAreaRect = fillAreaObj.GetComponent<RectTransform>();
+            fillAreaRect.anchorMin = new Vector2(0f, 0.35f);
+            fillAreaRect.anchorMax = new Vector2(1f, 0.65f);
+            // Flush with the track: the fill's end always stays under the 24-unit handle.
+            fillAreaRect.offsetMin = Vector2.zero;
+            fillAreaRect.offsetMax = Vector2.zero;
+
+            GameObject fillObj = new GameObject("Fill", typeof(RectTransform)) { layer = 5 };
+            fillObj.transform.SetParent(fillAreaObj.transform, false);
+            RectTransform fillRect = fillObj.GetComponent<RectTransform>();
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = new Vector2(0f, 1f);
+            fillRect.offsetMin = Vector2.zero;
+            fillRect.offsetMax = Vector2.zero;
+            Image fillImg = fillObj.AddComponent<Image>();
+            fillImg.color = new Color(1f, 0.631f, 0.239f, 0.85f);
+            fillImg.raycastTarget = false;
+
+            GameObject handleAreaObj = new GameObject("Handle Slide Area", typeof(RectTransform)) { layer = 5 };
+            handleAreaObj.transform.SetParent(sliderObj.transform, false);
+            RectTransform handleAreaRect = handleAreaObj.GetComponent<RectTransform>();
+            handleAreaRect.anchorMin = Vector2.zero;
+            handleAreaRect.anchorMax = Vector2.one;
+            handleAreaRect.offsetMin = new Vector2(12f, 0f);
+            handleAreaRect.offsetMax = new Vector2(-12f, 0f);
+
+            GameObject handleObj = new GameObject("Handle", typeof(RectTransform)) { layer = 5 };
+            handleObj.transform.SetParent(handleAreaObj.transform, false);
+            RectTransform handleRect = handleObj.GetComponent<RectTransform>();
+            handleRect.anchorMin = new Vector2(0f, 0f);
+            handleRect.anchorMax = new Vector2(0f, 1f);
+            handleRect.sizeDelta = new Vector2(24f, 0f);
+            Image handleImg = handleObj.AddComponent<Image>();
+            // Drawn as the game's own button, so the handle reads as something to grab.
+            CacheVanillaButtonStyle();
+            if (_vanillaBtnSprite != null)
+            {
+                handleImg.sprite = _vanillaBtnSprite;
+                handleImg.material = _vanillaBtnMaterial;
+                handleImg.type = (_vanillaBtnSprite.border != Vector4.zero) ? Image.Type.Sliced : Image.Type.Simple;
+                handleImg.color = Color.white;
+            }
+            else
+            {
+                handleImg.color = new Color(1f, 0.85f, 0.5f, 1f);
+            }
+            handleImg.raycastTarget = true;
+
+            Slider slider = sliderObj.AddComponent<Slider>();
+            slider.fillRect = fillRect;
+            slider.handleRect = handleRect;
+            slider.targetGraphic = handleImg;
+            if (_vanillaBtnSprite != null)
+            {
+                // Hover and press the way CreateVanillaButton gives them to a button.
+                slider.colors = _vanillaBtnColors;
+                slider.transition = _vanillaBtnTransition;
+                if (_vanillaBtnTransition == Selectable.Transition.SpriteSwap)
+                    slider.spriteState = _vanillaBtnSpriteState;
+            }
+            slider.direction = Slider.Direction.LeftToRight;
+            slider.minValue = 1f;
+            slider.maxValue = PinCountPanel.SliderMax;
+            slider.wholeNumbers = true;
+            slider.value = 1f;
+            panel.CountSlider = slider;
+
+            // Number field, styled like the group-name dialog's field.
+            GameObject inputObj = new GameObject("CountInput", typeof(RectTransform)) { layer = 5 };
+            inputObj.transform.SetParent(rowObj.transform, false);
+            Image inputBg = inputObj.AddComponent<Image>();
+            if (TryGetVanillaInputFieldStyle(out Sprite inputSprite, out Material inputMaterial, out Color inputColor, out Selectable inputSource))
+            {
+                inputBg.sprite = inputSprite;
+                inputBg.material = inputMaterial;
+                inputBg.type = (inputSprite.border != Vector4.zero) ? Image.Type.Sliced : Image.Type.Simple;
+                inputBg.color = inputColor;
+            }
+            else
+            {
+                inputBg.color = new Color(0.15f, 0.12f, 0.08f, 0.9f);
+            }
+
+            InputField inputField = inputObj.AddComponent<InputField>();
+            inputField.contentType = InputField.ContentType.IntegerNumber;
+            inputField.characterLimit = 2;
+            inputField.targetGraphic = inputBg;
+            if (inputSource != null)
+            {
+                inputField.transition = inputSource.transition;
+                inputField.colors = inputSource.colors;
+                inputField.spriteState = inputSource.spriteState;
+            }
+
+            GameObject inputTextObj = new GameObject("Text", typeof(RectTransform)) { layer = 5 };
+            inputTextObj.transform.SetParent(inputObj.transform, false);
+            Text inputText = inputTextObj.AddComponent<Text>();
+            inputText.font = font;
+            inputText.fontSize = 18;
+            inputText.alignment = TextAnchor.MiddleCenter;
+            inputText.color = new Color(0.95f, 0.95f, 0.95f, 1f);
+            inputText.supportRichText = false;
+            RectTransform inputTextRect = inputTextObj.GetComponent<RectTransform>();
+            inputTextRect.anchorMin = Vector2.zero;
+            inputTextRect.anchorMax = Vector2.one;
+            inputTextRect.offsetMin = new Vector2(4f, 2f);
+            inputTextRect.offsetMax = new Vector2(-4f, -2f);
+
+            inputField.textComponent = inputText;
+            panel.CountInput = inputField;
+
+            LayoutElement inputLe = inputObj.AddComponent<LayoutElement>();
+            inputLe.minWidth = 60;
+            inputLe.preferredWidth = 60;
+            inputLe.minHeight = 32;
+            inputLe.preferredHeight = 32;
+            inputLe.flexibleWidth = 0;
+
+            // Cancel and Confirm.
+            GameObject btnRow = new GameObject("ButtonRow", typeof(RectTransform)) { layer = 5 };
+            btnRow.transform.SetParent(boxObj.transform, false);
+            HorizontalLayoutGroup btnHlg = btnRow.AddComponent<HorizontalLayoutGroup>();
+            btnHlg.childControlHeight = true;
+            btnHlg.childControlWidth = true;
+            btnHlg.childForceExpandHeight = false;
+            btnHlg.childForceExpandWidth = true;
+            btnHlg.spacing = 16;
+            btnHlg.childAlignment = TextAnchor.MiddleCenter;
+            LayoutElement btnRowLe = btnRow.AddComponent<LayoutElement>();
+            // The row takes what the 170-unit box leaves, so the buttons sit centered between the
+            // slider row and the box's bottom edge.
+            btnRowLe.minHeight = 62;
+
+            var pinCountLoc = RecipePinnerPlugin.Instance?.LocalizationMgr;
+            string pinCountCancel = pinCountLoc?.GetText("cancel_button") ?? "Cancel";
+            string pinCountConfirm = pinCountLoc?.GetText("confirm_button") ?? "Confirm";
+            string pinCountRemove = pinCountLoc?.GetText("pin_count_remove") ?? "Unpin";
+            panel.RemoveButton = CreateVanillaButton(btnRow.transform, pinCountRemove, minHeight: 36);
+            panel.CancelButton = CreateVanillaButton(btnRow.transform, pinCountCancel, minHeight: 36);
+            panel.ConfirmButton = CreateVanillaButton(btnRow.transform, pinCountConfirm, minHeight: 36);
+
+            foreach (Button pinCountBtn in new Button[] { panel.RemoveButton, panel.CancelButton, panel.ConfirmButton })
+            {
+                Text pinCountBtnText = pinCountBtn.GetComponentInChildren<Text>();
+                if (pinCountBtnText == null) continue;
+                pinCountBtnText.resizeTextForBestFit = true;
+                pinCountBtnText.resizeTextMinSize = 10;
+                pinCountBtnText.resizeTextMaxSize = pinCountBtnText.fontSize;
+            }
+
+            rootObj.SetActive(false);
+            DebugLogger.Log("Pin Count Panel created");
+            return panel;
         }
     }
 }
